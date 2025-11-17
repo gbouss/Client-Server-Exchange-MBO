@@ -1,0 +1,26 @@
+#pragma once
+
+#include <bits/stdc++.h>
+
+#include "listable/listable.h"
+#include "fatable/fatable.h"
+
+enum Side {
+	NONE = 0,
+	BID  = 1,
+	ASK  = 2
+};
+
+class order_bare: 
+public:
+	//{"ts_recv":"1758742200001385399","hd":{"ts_event":"1758742200000860311","rtype":160,"publisher_id":1,"instrument_id":432669},"action":"A","side":"A","price":"64830000000","size":1,"channel_id":26,"order_id":"8058566314544","flags":128,"ts_in_delta":17528,"sequence":94225061}
+	uint64_t id;
+	int64_t  price;  // covers up to 18 billion
+	char     side;   // Side
+};
+
+
+class order: public order_base, public fatable, public listable {
+public:
+};
+
