@@ -1,0 +1,98 @@
+#pragma once
+
+#include <bits/stdc++.h>
+
+class listable;
+
+class listable_element {
+public: 
+    listable_element() = default;
+    virtual ~listable_element();
+    
+private:
+    friend class listable;
+    
+	void insert_before(listable_element* e) {
+        if (e) {
+            prev = e->prev;
+            next = e;
+            e->prev = this;
+            if (prev) {
+                prev->next = this;
+            }
+        } else {
+            prev = next = nullptr;
+        }
+	}
+
+	void insert_after(listable_element* e) {
+        if (e) {
+            prev = e;
+            next = e->next;
+            e->next = this;
+            if (next) {
+                next->prev = this;
+            }
+        } else {
+            prev = next = nullptr;
+        }
+	}
+    
+    void detach() {
+        if (next) {
+            next->prev = prev;
+        }
+        if (prev) {
+            prev->next = next;
+        }
+        prev = next = nullptr;
+    }
+    
+private:
+	listable_element* prev = nullptr;
+	listable_element* next = nullptr;
+};
+
+
+// this class is not thread safe
+class listable {
+public:
+    listable() = default;
+    listable(const listable&) = delete;
+    listable(listable&&) = default;
+
+    listable& operator = (const listable&) = delete;
+    listable& operator = (listable&&) = default;
+    
+    listable_element* head() const {
+        return h.next;
+    }
+
+    listable_element* tail() const {
+        return t.prev;
+    }
+
+    void insert_before(listable_element* e, listable_element* before) {
+        e->insert_before(before);
+	}
+
+	void insert_after(listable_element* e, listable_element* after) {
+        e->insert_after(after);
+	}
+
+    void insert_first(listable_element* e) {
+        e->insert_after(&h);
+	}
+
+	void insert_last(listable_element* e) {
+        e->insert_before(&t);
+	}
+    
+    void detach(listable_element* e) {
+        e->detach();
+    }        
+    
+private:    
+    listable_element h;
+    listable_element t;
+};
