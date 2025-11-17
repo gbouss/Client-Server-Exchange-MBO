@@ -1,0 +1,3 @@
+[submodule "external/Socket.cpp"]
+	path = external/Socket.cpp
+	url = https://github.com/KMakowsky/Socket.cpp.git
