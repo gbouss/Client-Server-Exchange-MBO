@@ -1,0 +1,8 @@
+#pragma once
+
+enum status {
+	S_OK,
+	S_ORDER_EXISTS_ALREADY,
+	S_ORDER_NOT_FOUND,
+};
+
