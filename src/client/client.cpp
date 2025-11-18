@@ -1,10 +1,8 @@
 #include <bits/stdc++.h>
 
-#include "../external/Socket.cpp/Socket.h"
+#include "Socket.cpp/Socket.h"
 
 using namespace std;
-
-
 
 int main(int argc, char** argv) {
 	string ip = Socket::ipFromHostName("google.com"); //Get ip addres from hostname

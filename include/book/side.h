@@ -10,9 +10,16 @@ class book;
 
 class side {
 	friend class book;
+	friend class level;
 public:
-	side(book* b_);
+	side() = default;
+	side(const side&) = delete;
+	side(side&&) = default;
 	virtual ~side();
+	
+	side& operator = (const side&) = delete;
+	side& operator = (side&) = default;
+
 	
 	status add(const order_bare& o);
 	status amend(const order_bare& o);
@@ -22,9 +29,18 @@ public:
 	// A trade execution that uses the Intermarket Sweep exception to bypass typical trade-through rules.
 	// only info, the actual total trade comes with message 'T'
 	void iso(const order_bare& o);
+
+	// accessors
+	book* get_book() const { return b; };
+	OrderSide get_side() const { return s; };	
+
+protected: 
+	void set_book(book* b_);
+	void set_side(OrderSide s_);
 	
 protected:
-	book* b;
+	book*     b = nullptr;
+	OrderSide s = OrderSide::NONE;
 	std::unordered_map<decltype(order::price), level*> lm; // levels
 };
 

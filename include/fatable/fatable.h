@@ -53,6 +53,10 @@ public:
         free_list = e->fatable_index;
     }
     
+    void set_reserving_granularity(int reserving_granularity_) {
+		reserving_granularity = std::max(1000, reserving_granularity_);
+	}
+    
 private:
     int free_list = -1;
     std::vector<T> fat;

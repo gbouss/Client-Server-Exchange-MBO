@@ -3,24 +3,13 @@
 #include "book/level.h"
 #include "book/book.h"
 
-level::level(book* b_) {
-	if (!b_) {
-		throw std::runtime_error("level::level() : the book cannot be null");
-	}
-	b = b_;
-}
-	
 level::~level() {
-	for (auto& it: om) {
-		ol.detach(it.second);
-		b->return_order(it.second);
-	}
+	set_book(nullptr);
 }
 
 bool level::empty() const {
 	return om.empty();
 }
-
 
 status level::add(const order_bare& o) {
 	if (om.find(o.id) != om.end()) {
@@ -90,4 +79,22 @@ status level::trade(const order_bare& o) {
 void level::iso(const order_bare& o) {
 	// not used for now	
 }
+
+void level::set_book(book* b_) {
+	if (b) {
+		for (auto& it: om) {
+			ol.detach(it.second);
+			b->return_order(it.second);
+		}
+	}
+	
+	om.clear();
+	
+	b = b_;
+}
+
+void level::set_price(decltype(order::price) price_) {
+	price = price_;
+}
+
 

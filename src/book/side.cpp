@@ -3,18 +3,8 @@
 #include "book/side.h"
 #include "book/book.h"
 
-side::side(book* b_) {
-	if (!b_) {
-		throw std::runtime_error("side::side() : the book cannot be null");
-	}
-	b = b_;
-}
-	
 side::~side() {
-	for (auto& it: lm) {
-		ll.detach(it.second);
-		b->return_level(it.second);
-	}
+	set_book(nullptr);
 }
 
 status side::add(const order_bare& o) {
@@ -22,7 +12,7 @@ status side::add(const order_bare& o) {
 	
 	auto it = lm.find(o.price);
 	if (it == lm.end()) {
-		l = b->get_level();		
+		l = b->get_level();	
 		lm[o.id] = l;
 	} else {
 		l = it->second;
@@ -77,4 +67,21 @@ status side::trade(const order_bare& o) {
 void side::iso(const order_bare& o) {
 	// not used for now	
 }
+
+void side::set_book(book* b_) {
+	if (b) {
+		for (auto& it: lm) {
+			b->return_level(it.second);
+		}
+	}
+	
+	lm.clear();
+	
+	b = b_;
+}
+
+void side::set_side(OrderSide s_) {
+	s = s_;
+}
+
 

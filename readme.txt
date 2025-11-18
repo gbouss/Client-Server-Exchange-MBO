@@ -21,5 +21,12 @@ For my pupose, it is used as an tool.
 30 min: book level
 
 ****
+30 min: Makefile & compile fixes
+
+****
+1 hour:  Makefile & compile fixes, order book
+
+
+
 
 
