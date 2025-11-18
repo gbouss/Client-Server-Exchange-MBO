@@ -3,6 +3,7 @@
 
 
 int main(int arc, char** argv) {
+	/*
 	string ip = "localhost";
 	string port = "1234";
 
@@ -26,6 +27,7 @@ int main(int arc, char** argv) {
 			break;
 		}
 	}
+
 	Socket *newSocket = masterSocket->accept(); //Accept the incoming connection and creates a new Socket to the client
 
 	while (true) {
@@ -42,6 +44,7 @@ int main(int arc, char** argv) {
 			newSocket->socket_write(buffer); //Sends the input back to the client (echo)
 		}
 	}
+
 	newSocket->socket_shutdown(2);
 	newSocket->close();
 
@@ -49,6 +52,7 @@ int main(int arc, char** argv) {
 	masterSocket->close();
 	
 	return 0;
+	*/
 }
 
 

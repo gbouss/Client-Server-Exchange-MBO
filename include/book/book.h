@@ -14,8 +14,9 @@ class book {
 	friend class level;
 	
 public:
-	book(decltype(order::id) instrument_id = 0);
-	book(book&&) = default;
+	book();
+	book(const book&) = delete;
+	book(book&&) = delete;
 	virtual ~book();
 	
 	book& operator = (const book&) = delete;
@@ -33,7 +34,7 @@ protected:
 	void return_level(level* o);
 	
 protected:
-	decltype(order::id) id;
+	decltype(order::id) id = 0;
 	side ask;
 	side bid;
 	

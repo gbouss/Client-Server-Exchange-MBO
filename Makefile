@@ -2,14 +2,14 @@
 
 
 CC     := g++
-CFLAGS := --std=c++14 -Iinclude -Iexternal/Socket.cpp/
+CFLAGS := --std=c++14 -Iinclude -Iexternal
 
-common_src  := $(wildcard src/book/*.cpp)
+common_src  := $(wildcard src/book/*.cpp) $(wildcard src/server/*.cpp)
 Socket_src  := $(wildcard external/Socket.cpp/*.cpp)
 server_src  := $(wildcard src/server/*.cpp)
 client_src  := $(wildcard src/client/*.cpp)
 
-common_obj  := $(common_src:src/book/%.cpp=bin/src/book/%.o)
+common_obj  := $(common_src:src/%.cpp=bin/src/%.o)
 Socket_obj  := $(Socket_src:external/Socket.cpp/%.cpp=bin/external/Socket.cpp/%.o)
 server_obj  := $(server_src:src/server/%.cpp=bin/src/server/%.o)
 client_obj  := $(client_src:src/client/%.cpp=bin/src/client/%.o)
@@ -19,23 +19,21 @@ all: server client test
 
 .PHONY: all
 
-server: bin_folder    common      $(Socket_obj) $(server_obj)
+server:               common      $(Socket_obj) $(server_obj)
 	$(CC) $(CFLAGS) $(common_obj) $(Socket_obj) $(server_obj) -o bin/server
 
-client: bin_folder    common      $(Socket_obj) $(client_obj)
+client:               common      $(Socket_obj) $(client_obj)
 	$(CC) $(CFLAGS) $(common_obj) $(Socket_obj) $(client_obj) -o bin/client
 
-test: bin_folder      common      $(Socket_obj) $(test_obj)
+test:                 common      $(Socket_obj) $(test_obj)
 	$(CC) $(CFLAGS) $(common_obj) $(Socket_obj) $(test_obj) -lgtest  -o bin/test
 
-common: bin_folder $(common_obj)
+common: $(common_obj)
 	
 	 
 bin/%.o: %.cpp
+	mkdir -p bin/`dirname $@`
 	$(CC) $(CFLAGS) -c $(@:bin/%.o=%.cpp) -o $@
-
-bin_folder:
-	mkdir -p bin/src/book/ bin/external/Socket.cpp/ bin/src/server/ bin/src/client/
 
 clean:
 	rm -rf bin

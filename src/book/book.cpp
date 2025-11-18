@@ -2,8 +2,7 @@
 
 #include <gtest/gtest.h>
 
-book::book(decltype(order::id) instrument_id /*= 0*/) {
-	id = instrument_id;
+book::book() {
 	ofat.set_reserving_granularity(5000);
 	lfat.set_reserving_granularity(5000);
 	ask.set_book(this);
