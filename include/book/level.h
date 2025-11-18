@@ -4,6 +4,7 @@
 
 #include "book/status.h"
 #include "book/order.h"
+#include "listable/listable.h"
 
 class book;
 
@@ -27,7 +28,7 @@ public:
 protected:
 	book* b;
 	std::unordered_map<decltype(order::id), order*> om; // orders
-	listable<order> ol;
+	listable ol;
 };
 
 

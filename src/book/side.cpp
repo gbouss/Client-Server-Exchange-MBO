@@ -1,5 +1,3 @@
-#pragma once
-
 #include <bits/stdc++.h>
 
 #include "book/side.h"
@@ -14,17 +12,17 @@ side::side(book* b_) {
 	
 side::~side() {
 	for (auto& it: lm) {
-		ll.detach(it.second)
+		ll.detach(it.second);
 		b->return_level(it.second);
 	}
 }
 
-errors side::add(const order_bare& o) {
+status side::add(const order_bare& o) {
 	level* l;
 	
 	auto it = lm.find(o.price);
 	if (it == lm.end()) {
-		l = book->get_level();		
+		l = b->get_level();		
 		lm[o.id] = l;
 	} else {
 		l = it->second;
@@ -33,7 +31,7 @@ errors side::add(const order_bare& o) {
 	return l->add(o);
 }
 
-errors side::amend(const order_bare& o) {
+status side::amend(const order_bare& o) {
 	auto it = lm.find(o.price);
 	if (it == lm.end()) {
 		return S_PRICE_LEVEL_NOT_FOUND;
@@ -42,7 +40,7 @@ errors side::amend(const order_bare& o) {
 	return it->second->amend(o);
 }
 
-errors side::cancel(const order_bare& o) {
+status side::cancel(const order_bare& o) {
 	auto it = lm.find(o.price);
 	if (it == lm.end()) {
 		return S_PRICE_LEVEL_NOT_FOUND;
@@ -58,7 +56,7 @@ errors side::cancel(const order_bare& o) {
 	return st;
 }
 
-errors side::trade(const order_bare& o) {
+status side::trade(const order_bare& o) {
 	auto it = lm.find(o.price);
 	if (it == lm.end()) {
 		return S_PRICE_LEVEL_NOT_FOUND;

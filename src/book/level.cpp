@@ -1,5 +1,3 @@
-#pragma once
-
 #include <bits/stdc++.h>
 
 #include "book/level.h"
@@ -14,7 +12,7 @@ level::level(book* b_) {
 	
 level::~level() {
 	for (auto& it: om) {
-		ol.detach(it.second)
+		ol.detach(it.second);
 		b->return_order(it.second);
 	}
 }
@@ -24,12 +22,12 @@ bool level::empty() const {
 }
 
 
-errors level::add(const order_bare& o) {
+status level::add(const order_bare& o) {
 	if (om.find(o.id) != om.end()) {
 		return S_ORDER_EXISTS_ALREADY;
 	}
 
-	order* op = book->get_order();
+	order* op = b->get_order();
 	*op = o;
 	
 	om[o.id] = op;
@@ -38,7 +36,7 @@ errors level::add(const order_bare& o) {
 	return S_OK;
 }
 
-errors level::amend(const order_bare& o) {
+status level::amend(const order_bare& o) {
 	auto it = om.find(o.id);
 	if (it == om.end()) {
 		return S_ORDER_NOT_FOUND;
@@ -47,13 +45,13 @@ errors level::amend(const order_bare& o) {
 	order* op = it->second;
 	*op = o;
 	
-	ol.detach(op)
+	ol.detach(op);
 	ol.insert_last(op);
 		
 	return S_OK;
 }
 
-errors level::cancel(const order_bare& o) {
+status level::cancel(const order_bare& o) {
 	auto it = om.find(o.id);
 	if (it == om.end()) {
 		return S_ORDER_NOT_FOUND;
@@ -62,13 +60,13 @@ errors level::cancel(const order_bare& o) {
 	order* op = it->second;
 
 	om.erase(o.id);
-	ol.detach(op)
+	ol.detach(op);
 	b->return_order(op);
 		
 	return S_OK;
 }
 
-errors level::trade(const order_bare& o) {
+status level::trade(const order_bare& o) {
 	auto it = om.find(o.id);
 	if (it == om.end()) {
 		return S_ORDER_NOT_FOUND;
@@ -78,7 +76,7 @@ errors level::trade(const order_bare& o) {
 
 	if (op->size <= o.size) {	
 		om.erase(o.id);
-		ol.detach(op)
+		ol.detach(op);
 		b->return_order(op);
 	} else {
 		op->size -= o.size;

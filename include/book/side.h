@@ -26,7 +26,6 @@ public:
 protected:
 	book* b;
 	std::unordered_map<decltype(order::price), level*> lm; // levels
-	// listable<level> ll;
 };
 
 
