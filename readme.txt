@@ -1,0 +1,25 @@
+
+Note: this was written with the text editor "genay" under Ubuntu, with very limited autocompletion and context aware help.
+
+
+****
+1 hour : setting up git, getting client/server code, reading it
+The client server code was taken from "https://github.com/KMakowsky/Socket.cpp"
+It has plenty of loopholes and error handling issues. 
+For my pupose, it is used as an tool.
+
+****
+2 hours: reading about DBN, the format, and the different values of the order fields, and refreshing my memory about the rules of order book maintenance
+
+**** 
+1 hour: thinking about how to go about it, and what to focus on: focusing on the streaming performance, and performance and correctness of the order book handling
+
+****
+30 min: listable &  fatable classes
+
+****
+30 min: book level
+
+****
+
+

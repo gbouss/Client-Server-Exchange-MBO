@@ -5,7 +5,7 @@
 #include "listable/listable.h"
 #include "fatable/fatable.h"
 
-enum Side {
+enum OrderSide {
 	NONE = 0,
 	BID  = 1,
 	ASK  = 2
@@ -23,5 +23,10 @@ public:
 
 class order: public order_base, public fatable, public listable {
 public:
+	order& operator = (const order_bare&) = default;
+	order& operator = (const order_bare& o) {
+		order_bare::operator = (o);
+		return *this;
+	}
 };
 

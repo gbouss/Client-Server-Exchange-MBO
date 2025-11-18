@@ -13,6 +13,8 @@ public:
 	level(book* b_);
 	virtual ~level();
 	
+	bool empty() const;
+
 	status add(const order_bare& o);
 	status amend(const order_bare& o);
 	status cancel(const order_bare& o);

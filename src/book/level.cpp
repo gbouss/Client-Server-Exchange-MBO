@@ -2,15 +2,27 @@
 
 #include <bits/stdc++.h>
 
-#include "book/order.h"
+#include "book/level.h"
 #include "book/book.h"
 
 level::level(book* b_) {
+	if (!b_) {
+		throw std::runtime_error("level::level() : the book cannot be null");
+	}
 	b = b_;
 }
 	
 level::~level() {
+	for (auto& it: om) {
+		ol.detach(it.second)
+		b->return_order(it.second);
+	}
 }
+
+bool level::empty() const {
+	return om.empty();
+}
+
 
 errors level::add(const order_bare& o) {
 	if (om.find(o.id) != om.end()) {
@@ -48,7 +60,8 @@ errors level::cancel(const order_bare& o) {
 	}
 
 	order* op = it->second;
-	
+
+	om.erase(o.id);
 	ol.detach(op)
 	b->return_order(op);
 		
@@ -64,6 +77,7 @@ errors level::trade(const order_bare& o) {
 	order* op = it->second;
 
 	if (op->size <= o.size) {	
+		om.erase(o.id);
 		ol.detach(op)
 		b->return_order(op);
 	} else {
@@ -75,7 +89,7 @@ errors level::trade(const order_bare& o) {
 
 // A trade execution that uses the Intermarket Sweep exception to bypass typical trade-through rules.
 // only info, the actual total trade comes with message 'T'
-void iso(const order_bare& o) {
+void level::iso(const order_bare& o) {
 	// not used for now	
 }
 
