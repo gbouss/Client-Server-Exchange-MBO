@@ -1,13 +1,15 @@
 #include <bits/stdc++.h>
 
-#include "server::server/server::server.h"
+#include "server/server.h"
 
 server::server(int thread_count_) {
 	set_thread_count(thread_count_);
 }
-~server::server();
+server::~server() {
+	stop();
+}
 
-bool server::start(const std::string& bind_address = "localhost", uint16_t port = 10000) {
+bool server::start(const std::string& bind_address /*= "localhost"*/, uint16_t port /*= 10000*/) {
 	if (running()) {
 		return true;
 	}
@@ -19,9 +21,8 @@ bool server::start(const std::string& bind_address = "localhost", uint16_t port 
 	// start the threads
 	senders.resize(thread_count);
 	for (int i = 0; i < thread_count; i++) {
-		senders[i] = {};
-		senders[i].request_to_exit = false;
-		senders[i].sender = thread([this, i]() { thread_proc(i); });
+		senders[i]->request_to_exit = false;
+		senders[i]->sender = thread([this, i]() { thread_proc(i); });
 	}
 		
 	return true;
@@ -35,28 +36,49 @@ void server::stop() {
 	server_base::stop();
 	
 	for (int i = 0; i < thread_count; i++) {
-		senders[i].request_to_exit = true;
-		if (senders[i].joinable()) {
-			senders[i].join();
+		senders[i]->request_to_exit = true;
+		if (senders[i]->sender.joinable()) {
+			senders[i]->sender.join();
 		}
-		senders[i].sender = {};
+		senders[i]->sender = {};
 	}
 }
 
 void server::on_accept(unique_ptr<Socket> s) {
+	int min_i = 0;
+	for (int i = 1; i < senders.size(); i++) {
+		if (senders[i]->clients.size() < senders[min_i]->clients.size()) {
+			min_i = i;
+		}
+	}
 	
+	shared_ptr<client_entry> e(make_shared<client_entry>());
+	e->sock 	   	= move(s);
+	e->sub 	   		= {};
+	e->sub_sent 	= 0;
+	e->next_msg 	= 0;
+	
+	{
+		std::unique_lock<std::mutex> lock(senders[min_i]->mx);
+		senders[min_i]->clients.push_back(e);
+	}
 }
 	
-	// fails if called while already running
+// fails if called while already running
 bool server::set_thread_count(int thread_count_) {
 	if (running()) {
 		return false;
 	}
 	thread_count = min(max(thread_count_, 4), 16);  // FIXME(Ghazi): should be configurable
+	senders = {};
+	for (int i = 0; i < thread_count; i++) {
+		senders.emplace_back(make_shared<sender_thread>());
+	}
+	return true;
 }
 
 void server::thread_proc(int ti /*thread_index*/) {
-	while (!sender[i].request_to_exit) {
+	while (!senders[ti]->request_to_exit) {
 		
 	}
 }

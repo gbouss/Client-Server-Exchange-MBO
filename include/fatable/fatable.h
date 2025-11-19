@@ -8,7 +8,7 @@ class fatable;
 class fatable_element {
 public: 
     fatable_element() = default;
-    virtual ~fatable_element();
+    virtual ~fatable_element() {}
     
 private:
     template<class T>

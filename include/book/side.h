@@ -14,11 +14,11 @@ class side {
 public:
 	side() = default;
 	side(const side&) = delete;
-	side(side&&) = default;
+	side(side&&)      = default;
 	virtual ~side();
 	
 	side& operator = (const side&) = delete;
-	side& operator = (side&) = default;
+	side& operator = (side&&)      = default;
 
 	
 	status add(const order_bare& o);

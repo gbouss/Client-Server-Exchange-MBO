@@ -16,9 +16,6 @@ book::~book() {
 	bid.set_book(nullptr);
 }
 
-//status book::on_msg(const dbn_container& m) {
-//}
-
 void book::set_id(decltype(order::id) instrument_id) {
 	id = instrument_id;
 }
@@ -42,5 +39,19 @@ void book::return_level(level* l) {
 	l->set_book(nullptr);
 	lfat.return_element(l);
 }
+
+void book::reset() {
+	std::unique_lock<std::mutex> lock(mx);
+	ask.set_book(nullptr);
+	bid.set_book(nullptr);
+}
+
+status book::on_msg(const dbn_container& m) {
+	std::unique_lock<std::mutex> lock(mx);
+	throw 0;
+}
+
+
+
 
 

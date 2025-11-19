@@ -16,16 +16,19 @@ class book {
 public:
 	book();
 	book(const book&) = delete;
-	book(book&&) = delete;
+	book(book&&)      = delete;
 	virtual ~book();
 	
 	book& operator = (const book&) = delete;
-	book& operator = (book&&) = default;
-	
-	status on_msg(const dbn_container& m);
-	
+	book& operator = (book&&)      = delete;
+
 	void set_id(decltype(order::id) instrument_id);
 	decltype(order::id) get_id() const { return id; }
+
+public:
+	// this API is overlapping between updates and querying/observation
+	void reset();
+	status on_msg(const dbn_container& m);
 
 protected:
 	order* get_order();
@@ -34,6 +37,7 @@ protected:
 	void return_level(level* o);
 	
 protected:
+	std::mutex mx;
 	decltype(order::id) id = 0;
 	side ask;
 	side bid;

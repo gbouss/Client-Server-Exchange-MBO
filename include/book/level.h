@@ -15,11 +15,11 @@ class level: public fatable_element, public listable_element {
 public:
 	level() = default;
 	level(const level&) = delete;
-	level(level&&) = default;
+	level(level&&)      = default;
 	virtual ~level();
 
 	level& operator = (const level&) = delete;
-	level& operator = (level&) = default;
+	level& operator = (level&&)      = default;
 	
 	bool empty() const;
 

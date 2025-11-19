@@ -4,6 +4,8 @@
 
 #include "server/server_base.h"
 
+struct dbn_container {};
+
 class server: public server_base {
 public:
 	server(int thread_count_);
@@ -35,13 +37,13 @@ protected:
 	};
 	
 	struct sender_thread {
-		mutex				 mx;
-		thread 				 sender;
-		atomic<bool>		 request_to_exit;
+		std::mutex	 mx;
+		thread 		 sender;
+		atomic<bool> request_to_exit;
 		
-		vector<client_entry> clients;		
+		vector<shared_ptr<client_entry>> clients;		
 	};
 	
-	int 					thread_count;
-	vector<sender_thread>	senders;
+	int 								thread_count;
+	vector<shared_ptr<sender_thread>>	senders;
 };

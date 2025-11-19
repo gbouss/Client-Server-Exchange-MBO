@@ -4,7 +4,9 @@
 CC     := g++
 CFLAGS := --std=c++14 -Iinclude -Iexternal
 
-common_src  := $(wildcard src/book/*.cpp) $(wildcard src/server/*.cpp)
+headers     := $(wildcard src/*/*.h)
+
+common_src  := $(wildcard src/book/*.cpp)
 Socket_src  := $(wildcard external/Socket.cpp/*.cpp)
 server_src  := $(wildcard src/server/*.cpp)
 client_src  := $(wildcard src/client/*.cpp)
@@ -31,8 +33,8 @@ test:                 common      $(Socket_obj) $(test_obj)
 common: $(common_obj)
 	
 	 
-bin/%.o: %.cpp
-	mkdir -p bin/`dirname $@`
+%.o: $(@:bin/%.o=%.cpp) $(headers)
+	mkdir -p `dirname $@`
 	$(CC) $(CFLAGS) -c $(@:bin/%.o=%.cpp) -o $@
 
 clean:

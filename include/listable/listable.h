@@ -7,7 +7,7 @@ class listable;
 class listable_element {
 public: 
     listable_element() = default;
-    virtual ~listable_element();
+    virtual ~listable_element() {}
     
 private:
     friend class listable;
