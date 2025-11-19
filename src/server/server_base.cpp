@@ -11,7 +11,7 @@ server_base::~server_base() {
 
 bool server_base::start(const std::string& bind_address /*= "localhost"*/, uint16_t port /*= 10000*/)  {
 	if (running()) {
-		stop();
+		return true;
 	}
 	
 	unique_ptr<Socket> s(new Socket(AF_INET,SOCK_STREAM,0));

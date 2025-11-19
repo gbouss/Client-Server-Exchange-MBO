@@ -1,9 +1,72 @@
 #include <bits/stdc++.h>
 
+#include "server::server/server::server.h"
+
+server::server(int thread_count_) {
+	set_thread_count(thread_count_);
+}
+~server::server();
+
+bool server::start(const std::string& bind_address = "localhost", uint16_t port = 10000) {
+	if (running()) {
+		return true;
+	}
+	
+	if (!server_base::start(bind_address, port)) {
+		return false;
+	}
+	
+	// start the threads
+	senders.resize(thread_count);
+	for (int i = 0; i < thread_count; i++) {
+		senders[i] = {};
+		senders[i].request_to_exit = false;
+		senders[i].sender = thread([this, i]() { thread_proc(i); });
+	}
+		
+	return true;
+}
+
+void server::stop() {
+	if (!running()) {
+		return;
+	}
+	
+	server_base::stop();
+	
+	for (int i = 0; i < thread_count; i++) {
+		senders[i].request_to_exit = true;
+		if (senders[i].joinable()) {
+			senders[i].join();
+		}
+		senders[i].sender = {};
+	}
+}
+
+void server::on_accept(unique_ptr<Socket> s) {
+	
+}
+	
+	// fails if called while already running
+bool server::set_thread_count(int thread_count_) {
+	if (running()) {
+		return false;
+	}
+	thread_count = min(max(thread_count_, 4), 16);  // FIXME(Ghazi): should be configurable
+}
+
+void server::thread_proc(int ti /*thread_index*/) {
+	while (!sender[i].request_to_exit) {
+		
+	}
+}
 
 
+
+
+
+/*
 int main(int arc, char** argv) {
-	/*
 	string ip = "localhost";
 	string port = "1234";
 
@@ -52,7 +115,7 @@ int main(int arc, char** argv) {
 	masterSocket->close();
 	
 	return 0;
-	*/
 }
+*/
 
 

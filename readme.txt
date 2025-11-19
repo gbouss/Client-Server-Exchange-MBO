@@ -29,6 +29,9 @@ For my pupose, it is used as an tool.
 ****
 1 hour:  server_base
 
+****
+1 hour:  parial implementation of server
+
 
 
 

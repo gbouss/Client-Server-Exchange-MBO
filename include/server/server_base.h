@@ -7,7 +7,13 @@
 class server_base {
 public:
 	server_base();
+	server_base(const server_base&) = delete;
+	server_base(server_base&&) = default;
 	virtual ~server_base();
+
+	server_base& operator = (const server_base&) = delete;
+	server_base& operator = (server_base&&) = default;
+
 	
 	virtual bool start(const std::string& bind_address = "localhost", uint16_t port = 10000);
 	virtual void stop();
