@@ -1,8 +1,8 @@
 #include <bits/stdc++.h>    
 
-#include "client/client.h"
-#include "book/book.h"
-#include "thread_pool/thread_pool.h"
+#include "common/client/client.h"
+#include "common/book/book.h"
+#include "common/thread_pool/thread_pool.h"
 
 const int THREAD_COUNT = 4;
 

@@ -2,9 +2,9 @@
 
 #include <bits/stdc++.h>
 
-#include "book/status.h"
-#include "book/order.h"
-#include "listable/listable.h"
+#include "common/book/status.h"
+#include "common/book/order.h"
+#include "common/listable/listable.h"
 
 class book;
 class side;

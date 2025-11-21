@@ -1,7 +1,7 @@
 #include <bits/stdc++.h>
 
-#include "book/side.h"
-#include "book/book.h"
+#include "common/book/side.h"
+#include "common/book/book.h"
 
 side::~side() {
 	set_book(nullptr);

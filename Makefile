@@ -3,11 +3,11 @@
 
 
 CC     := g++
-CFLAGS := --std=c++14 -Iinclude -Iexternal -Iinclude/common 
+CFLAGS := --std=c++14 -Iinclude -Iexternal
 
 headers     := $(wildcard include/*/*.h) $(wildcard external/Socket.cpp/*.h)
 
-common_src  := $(wildcard src/common/*.cpp)
+common_src  := $(wildcard src/common/*/*.cpp)
 Socket_src  := $(wildcard external/Socket.cpp/*.cpp)
 app_src     := $(wildcard src/app/*.cpp)
 

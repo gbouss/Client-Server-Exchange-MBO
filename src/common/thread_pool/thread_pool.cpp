@@ -1,4 +1,4 @@
-#include "thread_pool/thread_pool.h"
+#include "common/thread_pool/thread_pool.h"
 
 thread_pool::thread_pool(size_t num_threads) : stop(false) {
     for (size_t i = 0; i < num_threads; ++i) {

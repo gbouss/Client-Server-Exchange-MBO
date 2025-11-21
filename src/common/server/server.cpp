@@ -1,6 +1,6 @@
 #include <bits/stdc++.h>
 
-#include "server/server.h"
+#include "common/server/server.h"
 
 server::server(int thread_count_) {
 	set_thread_count(thread_count_);

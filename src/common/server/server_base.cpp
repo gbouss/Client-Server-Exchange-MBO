@@ -1,6 +1,6 @@
 #include <bits/stdc++.h>
 
-#include "server/server_base.h"
+#include "common/server/server_base.h"
 
 server_base::server_base() {
 }

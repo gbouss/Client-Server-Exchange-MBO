@@ -1,8 +1,8 @@
 #include <bits/stdc++.h>
 
-#include "client/client.h"
+#include "common/client/client.h"
 
-#include "dbn/dbn_container.h"
+#include "common/dbn/dbn_container.h"
 
 client::client() {
 }

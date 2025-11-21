@@ -1,4 +1,4 @@
-#include "book/book.h"
+#include "common/book/book.h"
 
 #include <gtest/gtest.h>
 

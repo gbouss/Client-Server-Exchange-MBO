@@ -1,7 +1,7 @@
 #include <bits/stdc++.h>
 
-#include "book/level.h"
-#include "book/book.h"
+#include "common/book/level.h"
+#include "common/book/book.h"
 
 level::~level() {
 	set_book(nullptr);

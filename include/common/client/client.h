@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 
 #include "Socket.cpp/Socket.h"
-#include "dbn/dbn_container.h"
-#include "msg_queue/msg_queue.h"
+#include "common/dbn/dbn_container.h"
+#include "common/msg_queue/msg_queue.h"
 
 class client {
 public:

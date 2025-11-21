@@ -2,9 +2,9 @@
 
 #include <bits/stdc++.h>
 
-#include "dbn/dbn_container.h"
-#include "server/server_base.h"
-#include "msg_queue/msg_queue.h"
+#include "common/dbn/dbn_container.h"
+#include "common/server/server_base.h"
+#include "common/msg_queue/msg_queue.h"
 
 class server: public server_base {
 public:

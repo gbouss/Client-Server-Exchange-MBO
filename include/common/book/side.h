@@ -2,9 +2,9 @@
 
 #include <bits/stdc++.h>
 
-#include "book/status.h"
-#include "book/order.h"
-#include "book/level.h"
+#include "common/book/status.h"
+#include "common/book/order.h"
+#include "common/book/level.h"
 
 class book;
 

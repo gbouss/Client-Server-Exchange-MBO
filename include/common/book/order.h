@@ -2,9 +2,9 @@
 
 #include <bits/stdc++.h>
 
-#include "dbn/dbn_container.h"
-#include "listable/listable.h"
-#include "fatable/fatable.h"
+#include "common/dbn/dbn_container.h"
+#include "common/listable/listable.h"
+#include "common/fatable/fatable.h"
 
 class order: public order_bare, public fatable_element, public listable_element {
 public:
