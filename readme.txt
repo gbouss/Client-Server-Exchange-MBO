@@ -56,6 +56,11 @@ For my pupose, it is used as an tool.
 ****
 30 min: rework the makefile, partial server server_app
 
+****
+    just realized a missing logic in the book processing for amending orders:
+    if an order price is amended, it will change price level.
+10 min: add logic of price change for orders
+
 
 
 

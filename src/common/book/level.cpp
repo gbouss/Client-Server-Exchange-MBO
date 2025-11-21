@@ -13,7 +13,7 @@ bool level::empty() const {
 
 status level::add(const order_bare& o) {
 	if (om.find(o.id) != om.end()) {
-		return S_ORDER_EXISTS_ALREADY;
+		return S_ERROR_ORDER_EXISTS_ALREADY;
 	}
 
 	order* op = b->get_order();
@@ -28,7 +28,7 @@ status level::add(const order_bare& o) {
 status level::amend(const order_bare& o) {
 	auto it = om.find(o.id);
 	if (it == om.end()) {
-		return S_ORDER_NOT_FOUND;
+		return S_ERROR_ORDER_NOT_FOUND;
 	}
 
 	order* op = it->second;
@@ -43,7 +43,7 @@ status level::amend(const order_bare& o) {
 status level::cancel(const order_bare& o) {
 	auto it = om.find(o.id);
 	if (it == om.end()) {
-		return S_ORDER_NOT_FOUND;
+		return S_ERROR_ORDER_NOT_FOUND;
 	}
 
 	order* op = it->second;
@@ -58,7 +58,7 @@ status level::cancel(const order_bare& o) {
 status level::trade(const order_bare& o) {
 	auto it = om.find(o.id);
 	if (it == om.end()) {
-		return S_ORDER_NOT_FOUND;
+		return S_ERROR_ORDER_NOT_FOUND;
 	}
 
 	order* op = it->second;

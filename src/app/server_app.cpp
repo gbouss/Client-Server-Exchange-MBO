@@ -1,5 +1,7 @@
 #include "common/server/server.h"
 
+const int THREAD_COUNT = 4;
+
 int main(int argc, char* argv[]) {
     // TODO: Implement server logic
 
@@ -12,24 +14,66 @@ int main(int argc, char* argv[]) {
 
 
 
-    server srv;
+    server srv(4);
 
     class server_observer : public server::observer {
     public:
         std::function<void(std::shared_ptr<server::client_entry> client)> on_accept_callback;
         std::function<void(std::shared_ptr<server::client_entry> client)> on_disconnect_callback;
         void on_accept(std::shared_ptr<server::client_entry> client) override {
+            if (on_accept_callback) {
+                on_accept_callback(client);
+            };
             std::cout << "New client connected.\n";
         }
         void on_disconnect(std::shared_ptr<server::client_entry> client) override {
+            if (on_disconnect_callback) {
+                on_disconnect_callback(client);
+            }
             std::cout << "Client disconnected.\n";
         }
     };
 
 
+    vector<dbn_container> preloaded_messages;
+    preloaded_messages.reserve(40000);  
     {
         // FIXME(Ghazi): Load JSON stream 
+        // no time for proper reading/parsing
+        std::ifstream infile(argv[3]);
+        std::string line;
+        while (std::getline(infile, line)) {
+            // parse line into dbn_container
+            // very naive parsing for illustration
+            // {"ts_recv":"1758742200001385399","hd":{"ts_event":"1758742200000860311","rtype":160,"publisher_id":1,"instrument_id":432669},"action":"A","side":"A","price":"64830000000","size":1,"channel_id":26,"order_id":"8058566314544","flags":128,"ts_in_delta":17528,"sequence":94225061}
+            dbn_container msg;
+            char side, action;
+            if (sscanf(line.c_str(),
+                   "{\"ts_recv\":\"%lu\",\"hd\":{\"ts_event\":\"%lu\",\"rtype\":%hhu,\"publisher_id\":%u,\"instrument_id\":%u},\"action\":\"%c\",\"side\":\"%c\",\"price\":\"%ld\",\"size\":%u,\"channel_id\":%hhu,\"order_id\":\"%lu\",\"flags\":%hhu,\"ts_in_delta\":%u,\"sequence\":%lu}",
+                   &msg.ts_recv,
+                   &msg.hd.ts_event,
+                   (uint8_t*)&msg.hd.rtype,
+                   &msg.hd.publisher_id,
+                   &msg.hd.instrument_id,
+                   &action,
+                   &side,
+                   &msg.payload.order.price,
+                   &msg.payload.order.size,
+                   &msg.payload.order.channel_id,
+                   &msg.payload.order.sequence, // using order_id field to fill sequence for simplicity
+                   &msg.payload.order.flags,
+                   &msg.payload.order.ts_in_delta,
+                   &msg.payload.order.sequence) != 14) {
+                std::cerr << "Failed to parse line: " << line << "\n";
+                return -1;
+            }
+            msg.payload.order.action = static_cast<order_action>(action);
+            msg.payload.order.side = static_cast<order_side>(side);
+            preloaded_messages.push_back(msg);
+        }
     }
+
+    cout << "Preloaded " << preloaded_messages.size() << " messages from " << argv[3] << "\n";
 
 
     server_observer obs;
@@ -48,7 +92,7 @@ int main(int argc, char* argv[]) {
 
 
 
-
+/*
 
     if (!srv.start(server_address, port)) {
         std::cerr << "Failed to start server at " << server_address << ":" << port << "\n";
@@ -58,6 +102,7 @@ int main(int argc, char* argv[]) {
     while (srv.running()) {
         std::this_thread::sleep_for(std::chrono::seconds(1));
     }
+        */
 
     return 0;
 }
