@@ -27,6 +27,11 @@ bool client::connect(const std::string& server_address /*= "localhost"*/, uint16
 		return false;
 	}
 
+	int buf_size = 1024 * 1024;
+    if (setsockopt(s->sock, SOL_SOCKET, SO_RCVBUF, &buf_size, sizeof(int)) == -1) {
+        std::cerr << "setsockopt error" << std::endl;
+    }
+
 	client_sock = move(s);
 	request_to_exit = false;
 	reader = thread([this]() { this->thread_proc(); });

@@ -51,9 +51,9 @@ status book::on_msg(const dbn_container& m) {
 	// FIXME(Ghazi): potential performance gain using an atomic flag instead of mutex
 	std::unique_lock<std::mutex> lock(mx);
     auto msg_time = std::chrono::high_resolution_clock::now();
-	std::cout << "book::on_msg() : Received message at "
-	     << std::chrono::duration_cast<std::chrono::nanoseconds>(msg_time.time_since_epoch()).count()
-	     << " ns\n";
+	//std::cout << "book::on_msg() : Received message at "
+	//     << std::chrono::duration_cast<std::chrono::nanoseconds>(msg_time.time_since_epoch()).count()
+	//     << " ns\n";
 
 	if (m.hd.rtype == m_rtype::ORDER) {
 		const order_full& o = m.payload.order;

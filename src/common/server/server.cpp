@@ -59,6 +59,11 @@ void server::stop() {
 void server::on_accept(unique_ptr<Socket> s) {
 	s->set_blocking();
 
+	int buf_size = 1024 * 1024;
+    if (setsockopt(s->sock, SOL_SOCKET, SO_SNDBUF, &buf_size, sizeof(int)) == -1) {
+        std::cerr << "setsockopt error" << std::endl;
+    }
+
 	int min_i = 0;
 	for (int i = 1; i < senders.size(); i++) {
 		if (senders[i]->clients.size() < senders[min_i]->clients.size()) {

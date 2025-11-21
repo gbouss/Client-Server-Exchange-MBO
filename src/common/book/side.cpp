@@ -11,19 +11,20 @@ status side::add(const order_bare& o) {
 	level* l;
 	
 	auto it = lm.find(o.price);
+	bool is_new_level = false;
 	if (it == lm.end()) {
 		l = b->get_level();	
 		l->set_price(o.price);				
 		lm[o.price] = l;
+		is_new_level = true;
 	} else {
 		l = it->second;
 	}
 	
 	auto s = l->add(o);
 	if (s != S_OK) {
-		if (it == lm.end()) {
-			lm.erase(o.price);
-			b->return_level(l);
+		if (is_new_level) {
+			return_level(l);
 		}
 	} else {
 		lo[o.id] = l;
@@ -38,14 +39,15 @@ status side::amend(const order_bare& o) {
 		return S_ERROR_PRICE_LEVEL_NOT_FOUND;
 	}
 
+	auto old_level = it->second;
 	if (it->second->get_price() != o.price) {
+		
 		// price level change
-		auto old_level = it->second;
 		auto st = old_level->cancel(o);
 		if (old_level->empty()) {
-			lm.erase(old_level->get_price());
-			b->return_level(old_level);
+			return_level(old_level);
 		}
+		lo.erase(o.id);
 		if (st != S_OK) {
 			return st;
 		}
@@ -53,23 +55,26 @@ status side::amend(const order_bare& o) {
 		// add to new price level
 		level* new_level;
 		auto it2 = lm.find(o.price);
+		auto is_new_level = false;
 		if (it2 == lm.end()) {
 			new_level = b->get_level();	
 			new_level->set_price(o.price);				
 			lm[o.price] = new_level;
+			is_new_level = true;
 		} else {
 			new_level = it2->second;
 		}
 		
+		std::cout << std::flush;
+
 		st = new_level->add(o);
 		if (st != S_OK) {
-			if (it2 == lm.end()) {
-				lm.erase(o.price);
-				b->return_level(new_level);
+			if (is_new_level) {
+				return_level(new_level);
 			}
 			return st;
 		} else {
-			it->second = new_level;
+			lo[o.id] = new_level;
 		}
 		
 		return S_OK;
@@ -84,14 +89,13 @@ status side::cancel(const order_bare& o) {
 		return S_ERROR_PRICE_LEVEL_NOT_FOUND;
 	}
 
-	auto st = it->second->amend(o);
+	auto st = it->second->cancel(o);
 	
 	if (it->second->empty()) {
-		lm.erase(o.price);		
-		b->return_level(it->second);
-		lo.erase(o.id);
+		return_level(it->second);		
 	}
-	
+
+	lo.erase(o.id);	
 	return st;
 }
 
@@ -104,8 +108,7 @@ status side::trade(const order_bare& o) {
 	auto st = it->second->trade(o);
 	
 	if (it->second->empty()) {
-		lm.erase(o.price);
-		b->return_level(it->second);
+		return_level(it->second);
 		lo.erase(o.id);
 	} else if (st == S_OK) {
 		// if order fully filled, remove from lo map
@@ -139,6 +142,11 @@ void side::set_book(book* b_) {
 
 void side::set_side(order_side s_) {
 	s = s_;
+}
+
+void side::return_level(level* l) {
+	lm.erase(l->get_price());
+	b->return_level(l);
 }
 
 

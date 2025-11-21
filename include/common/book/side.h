@@ -47,6 +47,9 @@ protected:
 	order_side s = order_side::NONE;
 	std::unordered_map<decltype(order::price), level*> lm; // levels per price
 	std::unordered_map<decltype(order::id)   , level*> lo; // levels per order id
+
+private:
+	void return_level(level* l);
 };
 
 

@@ -75,8 +75,8 @@ int main(int argc, char* argv[]) {
                 uint32_t instrument_id = msg.hd.instrument_id;
                 auto it = book_map.find(instrument_id);
                 if (it != book_map.end()) {
-                    //book& b = it->second;
-                    //b.on_msg(msg);
+                    book& b = it->second;
+                    b.on_msg(msg);
                 } else {
                     std::cerr << "Book not found for instrument_id: " << instrument_id << "\n";
                 }
@@ -126,16 +126,26 @@ int main(int argc, char* argv[]) {
         return -1;
     }
 
-    // wait until disconnected
-    //while (!request_to_exit) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(5000));
-    //}
+    // wait for the client to receive all messages
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+
+    // disconnect from server
+    cout << "Disconnecting from server...\n";
+    c.disconnect();
+    c.unsubscribe(&obs);
+    request_to_exit = true;
+    
+    cout << "Shutting down processing threads...\n";
+    distributor.shutdown();
+    middle.shutdown();
     
     // print connection duration
     auto duration = std::chrono::duration_cast<std::chrono::microseconds>(disconnect_time - connect_time).count();
     std::cout << "Connection duration: " << duration << " microseconds\n";
     duration = std::chrono::duration_cast<std::chrono::microseconds>(last_dist_time - connect_time).count();
     std::cout << "Connection ==> Last distributed : duration: " << duration << " microseconds\n";
+
+    cout << "Client application exiting.\n";
 
     return 0;
 }

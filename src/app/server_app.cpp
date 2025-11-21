@@ -92,7 +92,6 @@ int main(int argc, char* argv[]) {
         preloader.enqueue([client, sender, &preloaded_messages]() {
             int i = 0;
             for (const auto& msg : preloaded_messages) {
-                cout << "Preloading message " << i++ << " to client " << client << "\n";
                 sender->outgoing_msgs.push(server::sender_entry::queue_item{client, msg});
             }
         });
