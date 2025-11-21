@@ -64,6 +64,13 @@ For my pupose, it is used as an tool.
 ****
 1 hour: testing client & server apps
 
+****
+1 hour: testing client & server apps
+
+****
+1.5 hours: testing client & server apps
+
+
 
 
 

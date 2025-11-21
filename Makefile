@@ -23,11 +23,11 @@ all: client server test
 
 client: $(common_obj) $(Socket_obj) src/app/client_app.cpp
 	mkdir -p bin
-	$(CC) $(CFLAGS) -g $(common_obj) $(Socket_obj) src/app/client_app.cpp -o bin/client_app
+	$(CC) $(CFLAGS) $(common_obj) $(Socket_obj) src/app/client_app.cpp -o bin/client_app
 
 server: $(common_obj) $(Socket_obj) src/app/server_app.cpp
 	mkdir -p bin
-	$(CC) $(CFLAGS) -g $(common_obj) $(Socket_obj) src/app/server_app.cpp -o bin/server_app
+	$(CC) $(CFLAGS) $(common_obj) $(Socket_obj) src/app/server_app.cpp -o bin/server_app
 
 test:
 	@echo "Test target not yet implemented."

@@ -73,7 +73,8 @@ void server_base::thread_proc() {
 		}
 
 		unique_ptr<Socket> s(server_sock->accept());  //Accept the incoming connection and creates a new Socket to the client
-		
+		s->set_blocking();
+
 		on_accept(move(s));
 	};
 }

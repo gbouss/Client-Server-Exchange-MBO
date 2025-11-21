@@ -22,6 +22,7 @@ bool server::start(const std::string& bind_address /*= "localhost"*/, uint16_t p
 	senders.resize(thread_count);
 	for (int i = 0; i < thread_count; i++) {
 		senders[i]->request_to_exit = false;
+		senders[i]->outgoing_msgs.config(1024*1024, 0);
 		senders[i]->sender = thread([this, i]() { thread_proc(i); });
 	}
 		
@@ -43,19 +44,21 @@ void server::stop() {
 		senders[i]->sender = {};
 		
 		std::unique_lock<std::mutex> lock(senders[i]->mx);
-		for (int j = 0; j < senders[i]->clients.size(); j++) {
-			senders[i]->clients[j]->sock->socket_shutdown(2);
-			senders[i]->clients[j]->sock->close();
+		for (auto& client : senders[i]->clients) {
+			client.second->sock->socket_shutdown(2);
+			client.second->sock->close();
 			
 			std::unique_lock<std::mutex> lock(mx);
 			for (auto o: observers) {
-				o->on_disconnect(senders[i]->clients[j]);
+				o->on_disconnect(client.first);
 			}
 		}
 	}
 }
 
 void server::on_accept(unique_ptr<Socket> s) {
+	s->set_blocking();
+
 	int min_i = 0;
 	for (int i = 1; i < senders.size(); i++) {
 		if (senders[i]->clients.size() < senders[min_i]->clients.size()) {
@@ -68,13 +71,13 @@ void server::on_accept(unique_ptr<Socket> s) {
 	
 	{
 		std::unique_lock<std::mutex> lock(senders[min_i]->mx);
-		senders[min_i]->clients.push_back(e);
+		senders[min_i]->clients[e.get()] = e;
 	}
 
 	{
 		std::unique_lock<std::mutex> lock(mx);
 		for (auto o: observers) {
-			o->on_accept(e);
+			o->on_accept(e.get(), senders[min_i]);
 		}
 	}
 }
@@ -87,14 +90,77 @@ bool server::set_thread_count(int thread_count_) {
 	thread_count = min(max(thread_count_, 4), 16);  // FIXME(Ghazi): should be configurable
 	senders = {};
 	for (int i = 0; i < thread_count; i++) {
-		senders.emplace_back(make_shared<sender_thread>());
+		senders.emplace_back(make_shared<sender_entry>());
 	}
 	return true;
 }
 
 void server::thread_proc(int ti /*thread_index*/) {
-	while (!senders[ti]->request_to_exit) {
+	auto notify_disconnect = [&](client_entry* client) {
+		client->sock->socket_shutdown(2);
+		client->sock->close();
+
+		cout << "server::thread_proc() : Disconnecting client: " << client << "\n";
 		
+		{
+			std::unique_lock<std::mutex> lock(senders[ti]->mx);
+			senders[ti]->clients.erase(client);
+		}
+		
+		{
+			std::unique_lock<std::mutex> lock(mx);
+			for (auto o: observers) {
+				o->on_disconnect(client);
+			}
+		}
+	};
+
+
+	while (!senders[ti]->request_to_exit) {
+		if (senders[ti]->outgoing_msgs.empty()) {
+			senders[ti]->outgoing_msgs.pop_wait(true);
+			continue;
+		}
+		if (senders[ti]->outgoing_msgs.empty()) {
+			continue;
+		}	
+		auto& item = senders[ti]->outgoing_msgs.front();
+		if (item.client && item.client->sock) {
+			if (senders[ti]->clients.find(item.client) != senders[ti]->clients.end()) {
+				// send the message
+				string buf(reinterpret_cast<const char*>(&item.msg), sizeof(dbn_container));
+
+				int l = sizeof(item.msg);
+				if (!item.sent_size) {
+					int status = (int)send(item.client->sock->sock, &l, 1, 0);
+					if (status < 0) {
+						notify_disconnect(item.client);
+						senders[ti]->outgoing_msgs.pop();
+						continue;
+					} else if (status == 0) {
+						continue;
+					} else {
+						item.sent_size = true;
+					}
+				}
+
+				int status = (int)send(item.client->sock->sock, &item.msg, l - item.sent_bytes, 0);
+				if (status < 0) {
+					notify_disconnect(item.client);
+					senders[ti]->outgoing_msgs.pop();
+					continue;
+				} else if (status == 0) {
+					continue;
+				} else {
+					item.sent_bytes += status;
+					if (item.sent_bytes >= l) {						
+						senders[ti]->outgoing_msgs.pop();
+					}
+				}
+			} else {
+				// client not found, probably disconnected
+			}
+		}		
 	}
 }
 
@@ -104,13 +170,25 @@ void server::subscribe(observer* o) {
 	if (o) {
 		std::unique_lock<mutex> lock(mx);
 		o->s = this;
-		observers.insert(o);		
+		observers.insert(o);
+		for (auto& sender : senders) {
+			std::unique_lock<std::mutex> lock(sender->mx);
+			for (auto& client : sender->clients) {
+				o->on_accept(client.first, sender);
+			}
+		}
 	}
 }
 
 void server::unsubscribe(observer* o) {
 	if (o) {
 		std::unique_lock<mutex> lock(mx);
+		for (auto& sender : senders) {
+			std::unique_lock<std::mutex> lock(sender->mx);
+			for (auto& client : sender->clients) {
+				o->on_disconnect(client.first);
+			}
+		}
 		o->s = nullptr;
 		observers.erase(o);		
 	}

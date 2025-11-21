@@ -57,7 +57,10 @@ void client::disconnect() {
 	{
 		std::lock_guard<std::mutex> lock(mx_observers);
 		for (auto* obs : observers) {
-			if (obs) obs->on_disconnect();
+			if (obs) {
+				cout << "client::disconnect() : Notifying observer of disconnect: " << obs << "\n";
+				obs->on_disconnect();
+			}
 		}
 	}
 }
@@ -67,49 +70,61 @@ bool client::running() {
 }
 
 void client::thread_proc() {
-	while (!request_to_exit) {
-		while (true) {
-			vector<Socket> reads(1);
-			reads[0] = *client_sock;
-			int seconds = 1; //Wait 1 seconds for incoming Connections
-			if(Socket::select(&reads, NULL, NULL, seconds) < 1){ //Socket::select waits until masterSocket reveives some input (for example a new connection)
-				//Something went wrong
-			}else{
-				//Something happens, let's accept the connection
-				char buffer[128];
-				int n = (int)recv(client_sock->sock, buffer, 1, 0);
-				if (n < 0 || n > sizeof(dbn_container)) {
-					// on_disconnect
-					client_sock->socket_shutdown(2);
-					client_sock->close();
-					// Notify observers of disconnect event
-					{
-						std::lock_guard<std::mutex> lock(mx_observers);
-						for (auto* obs : observers) {
-							if (obs) obs->on_disconnect();
-						}
-					}
-					return;
-				}
-				int k = (int)recv(client_sock->sock, buffer, k, 0);
-				if (k < 0 || k < n) {
-					// on_disconnect
-					client_sock->socket_shutdown(2);
-					client_sock->close();
-					// Notify observers of disconnect event
-					{
-						std::lock_guard<std::mutex> lock(mx_observers);
-						for (auto* obs : observers) {
-							if (obs) obs->on_disconnect();
-						}
-					}
-					return;
-				}
-
-				// FIXME(Ghazi) : handle partial reads
-				// for now we assume that we always read a full dbn_container
-				incoming_msgs.push(*((dbn_container*)buffer));
+	auto notify_disconnect = [&]() {
+		// Notify observers of disconnect event
+		{
+			std::lock_guard<std::mutex> lock(mx_observers);
+			for (auto* obs : observers) {
+				cout << "client::thread_proc() 1 : Notifying observer of disconnect: " << obs << "\n";
+				if (obs) obs->on_disconnect();
 			}
+		}
+	};
+
+	bool got_size = false;
+	uint8_t size;
+	int total_bytes_read = 0;
+	char buffer[sizeof(dbn_container)];
+
+	while (!request_to_exit) {
+		vector<Socket> reads(1);
+		reads[0] = *client_sock;
+		int seconds = 1; //Wait 1 seconds for incoming Connections
+		if(Socket::select(&reads, NULL, NULL, seconds) < 1){ //Socket::select waits until masterSocket reveives some input (for example a new connection)
+			//Something went wrong
+		}else{
+			//Something happens, let's accept the connection
+			if (!got_size) {
+				total_bytes_read = 0;  // in buffer
+				int n = (int)recv(client_sock->sock, &size, 1, 0);
+				if (n < 0) {
+					notify_disconnect();
+					return;
+				} else if (n < 1) {
+					continue;
+				}
+			}
+			got_size = true;	
+
+			int k = (int)recv(client_sock->sock, buffer + total_bytes_read, size - total_bytes_read, 0);
+			if (k < 0) {  // on_disconnect
+				notify_disconnect();
+				return;
+			} else {
+				total_bytes_read += k;
+				if (total_bytes_read < size) {
+					continue;
+				}
+			}
+
+			// FIXME(Ghazi) : handle partial reads
+			// for now we assume that we always read a full dbn_container
+			static int nms = 0;
+			auto msg_time = std::chrono::high_resolution_clock::now();
+			incoming_msgs.push(move(*(dbn_container*)buffer));
+			got_size = false;
+
+			total_bytes_read = 0;
 		}
 	};
 }

@@ -20,15 +20,17 @@ int main(int argc, char* argv[]) {
 
     class server_observer : public server::observer {
     public:
-        std::function<void(std::shared_ptr<server::client_entry> client)> on_accept_callback;
-        std::function<void(std::shared_ptr<server::client_entry> client)> on_disconnect_callback;
-        void on_accept(std::shared_ptr<server::client_entry> client) override {
+        std::function<void(server::client_entry* client,
+                           std::shared_ptr<server::sender_entry> sender)> on_accept_callback;
+        std::function<void(server::client_entry* client)> on_disconnect_callback;
+        void on_accept(server::client_entry* client,
+                       std::shared_ptr<server::sender_entry> sender) override {
             if (on_accept_callback) {
-                on_accept_callback(client);
+                on_accept_callback(client, sender);
             };
             std::cout << "New client connected.\n";
         }
-        void on_disconnect(std::shared_ptr<server::client_entry> client) override {
+        void on_disconnect(server::client_entry* client) override {
             if (on_disconnect_callback) {
                 on_disconnect_callback(client);
             }
@@ -80,21 +82,22 @@ int main(int argc, char* argv[]) {
     thread_pool preloader(2);
 
     server_observer obs;
-    obs.on_accept_callback = [&](std::shared_ptr<server::client_entry> client) {
+    obs.on_accept_callback = [&](server::client_entry* client,
+                                 std::shared_ptr<server::sender_entry> sender) {
         std::chrono::nanoseconds ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
             std::chrono::system_clock::now().time_since_epoch()
         );
         std::cout << "Observer: Client accepted at " << ns.count() << " ns\n";
         // start preloading messages to client queue
-        preloader.enqueue([client, &preloaded_messages]() {
+        preloader.enqueue([client, sender, &preloaded_messages]() {
             int i = 0;
             for (const auto& msg : preloaded_messages) {
-                cout << "Preloading message " << i++ << " to client " << client.get() << "\n";
-                client->q.push(msg);
+                cout << "Preloading message " << i++ << " to client " << client << "\n";
+                sender->outgoing_msgs.push(server::sender_entry::queue_item{client, msg});
             }
         });
     };
-    obs.on_disconnect_callback = [&](std::shared_ptr<server::client_entry> client){
+    obs.on_disconnect_callback = [&](server::client_entry* client){
         std::cout << "Observer: Client disconnected!\n";
     };
     srv.subscribe(&obs);

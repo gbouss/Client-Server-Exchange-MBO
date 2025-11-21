@@ -31,25 +31,33 @@ int main(int argc, char* argv[]) {
     thread_pool distributor(1);
     thread_pool middle(4); // thread pool with 4 threads
 
+    std::chrono::time_point<std::chrono::high_resolution_clock> connect_time;
+    std::chrono::time_point<std::chrono::high_resolution_clock> last_dist_time;
+    std::chrono::time_point<std::chrono::high_resolution_clock> disconnect_time;
+
     distributor.enqueue([&]{
-        while (c.running()) {
+        while (!request_to_exit) {
             dbn_container msg;
-            if (c.incoming_msgs.pop_non_blocking(msg)) {
-                cout << "Distributor received message for instrument_id: " << msg.hd.instrument_id << "\n";
-                uint32_t instrument_id = msg.hd.instrument_id;
-                int thread_index;
-                {
-                    auto it = instrument_id_to_thread.find(instrument_id);
-                    if (it == instrument_id_to_thread.end()) {
-                        std::cerr << "Unknown instrument_id: " << instrument_id << "\n";
-                    } else {
-                        thread_index = it->second;
-                    }
-                }
-                
-                // FIXME(Ghazi): blocking push, consider non-blocking with backpressure handling
-                processing_queues[thread_index].push(msg);
+            if (c.incoming_msgs.empty()) {
+                c.incoming_msgs.pop_wait(true);
+                continue;
             }
+            c.incoming_msgs.pop(msg);
+            // cout << "Distributor received message for instrument_id: " << msg.hd.instrument_id << "\n";
+            uint32_t instrument_id = msg.hd.instrument_id;
+            int thread_index;
+            {
+                auto it = instrument_id_to_thread.find(instrument_id);
+                if (it == instrument_id_to_thread.end()) {
+                    std::cerr << "Unknown instrument_id: " << instrument_id << "\n";
+                } else {
+                    thread_index = it->second;
+                }
+            }
+            
+            // FIXME(Ghazi): blocking push, consider non-blocking with backpressure handling
+            processing_queues[thread_index].push(move(msg));
+            last_dist_time = std::chrono::high_resolution_clock::now();
         }
     });
 
@@ -57,17 +65,20 @@ int main(int argc, char* argv[]) {
         middle.enqueue([&, i]() {
             auto& book_map = books[i];
             auto& queue = processing_queues[i];
-            while (c.running()) {
+            while (!request_to_exit) {
                 dbn_container msg;
-                if (queue.pop_non_blocking(msg)) {
-                    uint32_t instrument_id = msg.hd.instrument_id;
-                    auto it = book_map.find(instrument_id);
-                    if (it != book_map.end()) {
-                        book& b = it->second;
-                        b.on_msg(msg);
-                    } else {
-                        std::cerr << "Book not found for instrument_id: " << instrument_id << "\n";
-                    }
+                if (queue.empty()) {
+                    queue.pop_wait(true);
+                    continue;
+                }
+                queue.pop(msg);
+                uint32_t instrument_id = msg.hd.instrument_id;
+                auto it = book_map.find(instrument_id);
+                if (it != book_map.end()) {
+                    //book& b = it->second;
+                    //b.on_msg(msg);
+                } else {
+                    std::cerr << "Book not found for instrument_id: " << instrument_id << "\n";
                 }
             }
         });
@@ -90,14 +101,15 @@ int main(int argc, char* argv[]) {
             std::cout << "Disconnected from server.\n";
         }
     };
-
-    std::chrono::time_point<std::chrono::high_resolution_clock> connect_time;
-    std::chrono::time_point<std::chrono::high_resolution_clock> disconnect_time;
     
     client_observer obs;
     obs.on_connect_callback = [&](){
         connect_time = std::chrono::high_resolution_clock::now();
-        std::cout << "Observer: Connected!\n";
+        std::cout << "Observer: Connected! ";
+        std::chrono::nanoseconds ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::system_clock::now().time_since_epoch()
+        );
+        std::cout << ns.count() << " ns\n";
     };
     obs.on_disconnect_callback = [&](){
         request_to_exit = true;
@@ -115,13 +127,15 @@ int main(int argc, char* argv[]) {
     }
 
     // wait until disconnected
-    while (!request_to_exit) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    }
+    //while (!request_to_exit) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(5000));
+    //}
     
     // print connection duration
     auto duration = std::chrono::duration_cast<std::chrono::microseconds>(disconnect_time - connect_time).count();
     std::cout << "Connection duration: " << duration << " microseconds\n";
+    duration = std::chrono::duration_cast<std::chrono::microseconds>(last_dist_time - connect_time).count();
+    std::cout << "Connection ==> Last distributed : duration: " << duration << " microseconds\n";
 
     return 0;
 }

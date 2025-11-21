@@ -27,9 +27,39 @@ public:
 
 
 	class client_entry {
-	public:
+		friend class server;
 		unique_ptr<Socket>  	sock;
-		::msg_queue<dbn_container>  q;  // FIXME(Ghazi) : to be configured
+	public:
+	};
+
+	class sender_entry {
+		friend class server;
+
+		unordered_map<client_entry*, shared_ptr<client_entry>> clients;		
+
+		std::mutex	 mx;
+		thread 		 sender;
+		atomic<bool> request_to_exit;
+
+	public:
+		struct queue_item {
+			friend class server;
+		public:
+			queue_item() = default;
+			queue_item(client_entry* 	client_, const dbn_container& msg) 
+				: client(client_), msg(msg), sent_size(false), sent_bytes(0) {}
+			queue_item(const queue_item&) = delete;
+			queue_item(queue_item&&) = default;
+			queue_item& operator = (const queue_item&) = delete;
+			queue_item& operator = (queue_item&&) = default;
+		private:
+			client_entry* 	client;
+			dbn_container	msg;
+			uint8_t sent_size  = 0;  // bool
+			uint8_t sent_bytes = 0;  
+		};
+
+		msg_queue<queue_item> outgoing_msgs;
 	};
 
 	class observer {
@@ -44,8 +74,8 @@ public:
 		}
 		
 		server* get_server() const { return s; }
-		virtual void on_accept(shared_ptr<client_entry>) = 0;
-		virtual void on_disconnect(shared_ptr<client_entry>) = 0;
+		virtual void on_accept(client_entry*, shared_ptr<sender_entry>) = 0;
+		virtual void on_disconnect(client_entry*) = 0;
 	};
 	
 	// observer for connections
@@ -56,18 +86,8 @@ protected:
 	void thread_proc(int thread_index);
 
 protected: 
-	class sender_thread {
-	public:
-		std::mutex	 mx;
-		thread 		 sender;
-		atomic<bool> request_to_exit;
-		
-		vector<shared_ptr<client_entry>> clients;		
-	};
-	
-	
 	int 								thread_count;
-	vector<shared_ptr<sender_thread>>	senders;	
+	vector<shared_ptr<sender_entry>>	senders;	
 
 	std::mutex mx;
 	std::unordered_set<observer*>       observers;
