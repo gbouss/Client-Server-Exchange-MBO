@@ -1,7 +1,4 @@
 
-
-
-
 CC     := g++
 CFLAGS := --std=c++14 -Iinclude -Iexternal
 
@@ -17,26 +14,45 @@ app_obj     := $(app_src:%.cpp=%.o)
 
 all: client server test
 
-.PHONY: all client server test
+.PHONY: all client server test run_tests
 
 
 
-client: $(common_obj) $(Socket_obj) src/app/client_app.cpp
+client: $(common_obj) $(Socket_obj) src/app/client_app.cpp | bin
+	$(CC) $(CFLAGS) -O3 $(common_obj) $(Socket_obj) src/app/client_app.cpp -o bin/client_app
+
+server: $(common_obj) $(Socket_obj) src/app/server_app.cpp | bin
+	$(CC) $(CFLAGS) -O3 $(common_obj) $(Socket_obj) src/app/server_app.cpp -o bin/server_app
+
+TEST_SRCS := $(wildcard test/*.cpp)
+
+TEST_BINS := $(patsubst test/%.cpp,bin/%, $(TEST_SRCS))
+
+test: $(common_obj) $(Socket_obj) $(TEST_BINS) | bin
+	@true
+
+
+run_tests: test
+	@echo "Running all test binaries in bin/"
+	@set -e; \
+	for t in bin/*_test; do \
+		if [ -x "$$t" ]; then \
+			echo "----- Running $$t -----"; \
+			"$$t" || exit $$?; \
+		fi; \
+	done; \
+	echo "All tests passed.";
+
+bin/%: test/%.cpp | bin
+	$(CC) $(CFLAGS) -O3 $(common_obj) $(Socket_obj) $< -lgtest -lpthread -o $@
+
+bin:
 	mkdir -p bin
-	$(CC) $(CFLAGS) $(common_obj) $(Socket_obj) src/app/client_app.cpp -o bin/client_app
-
-server: $(common_obj) $(Socket_obj) src/app/server_app.cpp
-	mkdir -p bin
-	$(CC) $(CFLAGS) $(common_obj) $(Socket_obj) src/app/server_app.cpp -o bin/server_app
-
-test:
-	@echo "Test target not yet implemented."
 
 %.o: %.cpp $(headers)
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CFLAGS) -O3 -c $< -o $@
 
 clean:
-	rm -rf bin
+	rm -rf bin/
 	rm -f $(common_obj) $(Socket_obj) $(test_obj)
-
 

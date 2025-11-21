@@ -17,8 +17,8 @@ public:
 	msg_queue& operator = (msg_queue&&) = default;
 	
 	void config(int max_size_ = 4*1024, uint16_t spin_loop_ = 0) {
-		max_size  = max(256, max_size_);
-		spin_loop = min(1024, (int)spin_loop_) + 1;
+		max_size  = std::max(256, max_size_);
+		spin_loop = std::min(1024, (int)spin_loop_) + 1;
 		data.resize(max_size);
 		begin = 0;
 		end   = 0;
@@ -38,7 +38,7 @@ public:
 	
 	bool push_non_blocking(T&& e) {
 		if (end - begin < max_size) {
-			data[end % max_size] = move(e);
+			data[end % max_size] = std::move(e);
 			end++;
 			cv_read.notify_one();
 			return true;
@@ -50,7 +50,7 @@ public:
 		while (1) {
 			for (int i = 0; i < spin_loop; i++) {
 				if (end - begin < max_size) {
-					data[end % max_size] = move(e);
+					data[end % max_size] = std::move(e);
 					end++;
 					cv_read.notify_one();
 					return;
@@ -77,7 +77,7 @@ public:
 
 	bool pop_non_blocking(T& result) {
 		if (begin < end) {
-			result = move(data[begin % max_size]);
+			result = std::move(data[begin % max_size]);
 			begin++;
 			cv_write.notify_one();
 			return true;
@@ -89,7 +89,7 @@ public:
 		while (1) {
 			for (int i = 0; i < spin_loop; i++) {
 				if (begin < end) {
-					result = move(data[begin % max_size]);
+					result = std::move(data[begin % max_size]);
 					begin++;
 					cv_write.notify_one();
 					return;
@@ -132,12 +132,12 @@ public:
 	
 
 protected:
-	std::mutex         mx;
-	condition_variable cv_read;
-	condition_variable cv_write;
-	int    			 max_size;
-	uint16_t 		 spin_loop;
-	vector<T>		 data;
-	atomic<uint64_t> begin;
-	atomic<uint64_t> end;
+	std::mutex         		mx;
+	std::condition_variable cv_read;
+	std::condition_variable cv_write;
+	int    			        max_size;
+	uint16_t 		        spin_loop;
+	std::vector<T>		    data;
+	std::atomic<uint64_t>   begin;
+	std::atomic<uint64_t>    end;
 };
