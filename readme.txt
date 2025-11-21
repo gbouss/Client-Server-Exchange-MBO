@@ -43,6 +43,9 @@ For my pupose, it is used as an tool.
 
 
 :::: start using VS-Code
+:::: it helps tremendously
+:::: started to cut the structure: no time to make a full & nice class structure: 
+::::     ==> direct code in main()
 
 ****
 1 hour: parial implementation of "client", dbn_container
@@ -50,6 +53,8 @@ For my pupose, it is used as an tool.
 ****
 30 min: rework the makefile, client subscription, client_app
 
+****
+30 min: rework the makefile, partial server server_app
 
 
 
