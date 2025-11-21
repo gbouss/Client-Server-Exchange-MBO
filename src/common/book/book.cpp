@@ -48,6 +48,56 @@ void book::reset() {
 
 status book::on_msg(const dbn_container& m) {
 	std::unique_lock<std::mutex> lock(mx);
+	if (m.hd.rtype == m_rtype::ORDER) {
+		const order_full& o = m.payload.order;
+		if (o.action == order_action::ADD) {
+			if (o.side == order_side::ASK) {
+				return ask.add(o);
+			} else if (o.side == order_side::BID) {
+				return bid.add(o);
+			} else {
+				return status::S_ERROR_INVALID_SIDE;
+			}
+		} else if (o.action == order_action::CANCEL) {
+			if (o.side == order_side::ASK) {
+				return ask.cancel(o);
+			} else if (o.side == order_side::BID) {
+				return bid.cancel(o);
+			} else {
+				return status::S_ERROR_INVALID_SIDE;
+			}
+		} else if (o.action == order_action::MODIFY) {
+			if (o.side == order_side::ASK) {
+				return ask.amend(o);
+			} else if (o.side == order_side::BID) {
+				return bid.amend(o);
+			} else {
+				return status::S_ERROR_INVALID_SIDE;
+			}
+		} else if (o.action == order_action::TRADE) {
+			if (o.side == order_side::ASK) {
+				return ask.trade(o);
+			} else if (o.side == order_side::BID) {
+				return bid.trade(o);
+			} else {
+				return status::S_ERROR_INVALID_SIDE;
+			}
+		} else if (o.action == order_action::CROSS_E) {
+			if (o.side == order_side::ASK) {
+				ask.iso(o);
+				return status::S_OK;
+			} else if (o.side == order_side::BID) {
+				bid.iso(o);
+				return status::S_OK;
+			} else {
+				return status::S_ERROR_INVALID_SIDE;
+			}
+		} else {
+			return status::S_ERROR_UNSUPPORTED_ACTION;
+		}
+	} else {
+		return status::S_ERROR_UNSUPPORTED_RTYPE;
+	}
 	throw 0;
 }
 
