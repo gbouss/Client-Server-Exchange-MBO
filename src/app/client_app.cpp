@@ -35,6 +35,7 @@ int main(int argc, char* argv[]) {
         while (c.running()) {
             dbn_container msg;
             if (c.incoming_msgs.pop_non_blocking(msg)) {
+                cout << "Distributor received message for instrument_id: " << msg.hd.instrument_id << "\n";
                 uint32_t instrument_id = msg.hd.instrument_id;
                 int thread_index;
                 {

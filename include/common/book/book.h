@@ -25,6 +25,9 @@ public:
 	void set_id(decltype(order::id) instrument_id);
 	decltype(order::id) get_id() const { return id; }
 
+	const side& get_ask_side() const { return ask; };
+	const side& get_bid_side() const { return bid; };
+
 public:
 	// this API is overlapping between updates and querying/observation
 	void reset();

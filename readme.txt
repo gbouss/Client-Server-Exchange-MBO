@@ -61,6 +61,8 @@ For my pupose, it is used as an tool.
     if an order price is amended, it will change price level.
 10 min: add logic of price change for orders
 
+****
+1 hour: testing client & server apps
 
 
 

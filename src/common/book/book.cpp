@@ -41,12 +41,14 @@ void book::return_level(level* l) {
 }
 
 void book::reset() {
+	// FIXME(Ghazi): potential performance gain using an atomic flag instead of mutex
 	std::unique_lock<std::mutex> lock(mx);
 	ask.set_book(nullptr);
 	bid.set_book(nullptr);
 }
 
 status book::on_msg(const dbn_container& m) {
+	// FIXME(Ghazi): potential performance gain using an atomic flag instead of mutex
 	std::unique_lock<std::mutex> lock(mx);
 	if (m.hd.rtype == m_rtype::ORDER) {
 		const order_full& o = m.payload.order;

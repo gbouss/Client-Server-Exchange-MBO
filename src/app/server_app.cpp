@@ -1,4 +1,5 @@
 #include "common/server/server.h"
+#include "common/thread_pool/thread_pool.h"
 
 const int THREAD_COUNT = 4;
 
@@ -7,6 +8,7 @@ int main(int argc, char* argv[]) {
 
     if (argc < 4) {
         std::cout << "Usage: " << argv[0] << " <server_address> <port> <json-stream>\n";
+        return -1;
     }
 
     std::string server_address = argv[1];
@@ -75,10 +77,22 @@ int main(int argc, char* argv[]) {
 
     cout << "Preloaded " << preloaded_messages.size() << " messages from " << argv[3] << "\n";
 
+    thread_pool preloader(2);
 
     server_observer obs;
-    obs.on_accept_callback = [&](std::shared_ptr<server::client_entry> client){
-        std::cout << "Observer: Client accepted!\n";
+    obs.on_accept_callback = [&](std::shared_ptr<server::client_entry> client) {
+        std::chrono::nanoseconds ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::system_clock::now().time_since_epoch()
+        );
+        std::cout << "Observer: Client accepted at " << ns.count() << " ns\n";
+        // start preloading messages to client queue
+        preloader.enqueue([client, &preloaded_messages]() {
+            int i = 0;
+            for (const auto& msg : preloaded_messages) {
+                cout << "Preloading message " << i++ << " to client " << client.get() << "\n";
+                client->q.push(msg);
+            }
+        });
     };
     obs.on_disconnect_callback = [&](std::shared_ptr<server::client_entry> client){
         std::cout << "Observer: Client disconnected!\n";
@@ -92,8 +106,6 @@ int main(int argc, char* argv[]) {
 
 
 
-/*
-
     if (!srv.start(server_address, port)) {
         std::cerr << "Failed to start server at " << server_address << ":" << port << "\n";
         return -1;
@@ -102,7 +114,6 @@ int main(int argc, char* argv[]) {
     while (srv.running()) {
         std::this_thread::sleep_for(std::chrono::seconds(1));
     }
-        */
 
     return 0;
 }

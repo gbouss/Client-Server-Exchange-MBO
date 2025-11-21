@@ -6,9 +6,9 @@
 template<class T>
 class msg_queue {
 public:
-	msg_queue(int max_size_ = 1024, uint16_t spin_loop_ = 0) {
-		max_size  = min(256, max_size_);
-		spin_loop = min(4*1024, (int)spin_loop_) + 1;
+	msg_queue(int max_size_ = 4*1024, uint16_t spin_loop_ = 0) {
+		max_size  = max(256, max_size_);
+		spin_loop = min(1024, (int)spin_loop_) + 1;
 		data.resize(max_size);
 		begin = 0;
 		end   = 0;
@@ -42,8 +42,8 @@ public:
 				}
 			}
 		
-			std::unique_lock<std::mutex> lock;
-			cv_write.wait_for(lock, std::chrono::microseconds(1));
+			std::unique_lock<std::mutex> lock(mx);
+			cv_write.wait_for(lock, std::chrono::microseconds(1000));
 		}
 	}
 	
@@ -68,8 +68,8 @@ public:
 				}
 			}
 		
-			std::unique_lock<std::mutex> lock;
-			cv_read.wait_for(lock, std::chrono::microseconds(1));
+			std::unique_lock<std::mutex> lock(mx);
+			cv_read.wait_for(lock, std::chrono::microseconds(1000));
 		}
 	}
 	

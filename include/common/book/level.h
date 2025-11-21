@@ -37,6 +37,8 @@ public:
 	book* get_book() const { return b; };
 	decltype(order::price) get_price() const { return price; };	
 
+	const listable& get_order_list() const { return ol; };
+
 protected: 
 	void set_book(book* b_);
 	void set_price(decltype(order::price) price_);
