@@ -35,5 +35,25 @@ For my pupose, it is used as an tool.
 ****
 1 hour:  parial implementation of "server", build fixes
 
+****
+1 hour:  parial implementation of "server" & msg_queue
+
+****
+1 hour:  parial implementation of "client"
+
+
+:::: start using VS-Code
+
+****
+1 hour: parial implementation of "client", dbn_container
+
+****
+30 min: rework the makefile, client subscription, client_app
+
+
+
+
+
+
 
 

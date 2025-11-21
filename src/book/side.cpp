@@ -80,7 +80,7 @@ void side::set_book(book* b_) {
 	b = b_;
 }
 
-void side::set_side(OrderSide s_) {
+void side::set_side(order_side s_) {
 	s = s_;
 }
 

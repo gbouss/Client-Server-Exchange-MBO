@@ -2,12 +2,12 @@
 
 #include <bits/stdc++.h>
 
+#include "dbn/dbn_container.h"
+
 #include "book/status.h"
 #include "book/order.h"
 #include "book/level.h"
 #include "book/side.h"
-
-struct dbn_container;
 
 class book {
 	friend class side;

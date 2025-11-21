@@ -1,43 +1,46 @@
 
 
 
+
 CC     := g++
 CFLAGS := --std=c++14 -Iinclude -Iexternal
 
-headers     := $(wildcard src/*/*.h)
+headers     := $(wildcard include/*/*.h) $(wildcard external/Socket.cpp/*.h)
 
 common_src  := $(wildcard src/book/*.cpp)
 Socket_src  := $(wildcard external/Socket.cpp/*.cpp)
 server_src  := $(wildcard src/server/*.cpp)
 client_src  := $(wildcard src/client/*.cpp)
+app_src     := $(wildcard src/app/*.cpp)
 
-common_obj  := $(common_src:src/%.cpp=bin/src/%.o)
-Socket_obj  := $(Socket_src:external/Socket.cpp/%.cpp=bin/external/Socket.cpp/%.o)
-server_obj  := $(server_src:src/server/%.cpp=bin/src/server/%.o)
-client_obj  := $(client_src:src/client/%.cpp=bin/src/client/%.o)
+common_obj  := $(common_src:%.cpp=%.o)
+Socket_obj  := $(Socket_src:%.cpp=%.o)
+server_obj  := $(server_src:%.cpp=%.o)
+client_obj  := $(client_src:%.cpp=%.o)
+app_obj     := $(app_src:%.cpp=%.o)
+
+all: client server test
+
+.PHONY: all client server test
 
 
-all: server client test
 
-.PHONY: all
+client: $(common_obj) $(Socket_obj) $(client_obj) src/app/client_app.cpp
+	mkdir -p bin
+	$(CC) $(CFLAGS) $(common_obj) $(Socket_obj) $(client_obj) src/app/client_app.cpp -o bin/client_app
 
-server:               common      $(Socket_obj) $(server_obj)
-	$(CC) $(CFLAGS) $(common_obj) $(Socket_obj) $(server_obj) -o bin/server
+server: $(common_obj) $(Socket_obj) $(server_obj) src/app/server_app.cpp
+	mkdir -p bin
+	$(CC) $(CFLAGS) $(common_obj) $(Socket_obj) $(server_obj) src/app/server_app.cpp -o bin/server_app
 
-client:               common      $(Socket_obj) $(client_obj)
-	$(CC) $(CFLAGS) $(common_obj) $(Socket_obj) $(client_obj) -o bin/client
+test:
+	@echo "Test target not yet implemented."
 
-test:                 common      $(Socket_obj) $(test_obj)
-	$(CC) $(CFLAGS) $(common_obj) $(Socket_obj) $(test_obj) -lgtest  -o bin/test
-
-common: $(common_obj)
-	
-	 
-%.o: $(@:bin/%.o=%.cpp) $(headers)
-	mkdir -p `dirname $@`
-	$(CC) $(CFLAGS) -c $(@:bin/%.o=%.cpp) -o $@
+%.o: %.cpp $(headers)
+	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:
 	rm -rf bin
+	rm -f $(common_obj) $(Socket_obj) $(server_obj) $(client_obj) $(test_obj)
 
 

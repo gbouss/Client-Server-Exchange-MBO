@@ -8,6 +8,7 @@
 
 class book;
 class side;
+class order;
 
 class level: public fatable_element, public listable_element {
 	friend class book;

@@ -6,9 +6,9 @@ book::book() {
 	ofat.set_reserving_granularity(5000);
 	lfat.set_reserving_granularity(5000);
 	ask.set_book(this);
-	ask.set_side(OrderSide::ASK);
+	ask.set_side(order_side::ASK);
 	bid.set_book(this);
-	bid.set_side(OrderSide::BID);
+	bid.set_side(order_side::BID);
 }
 
 book::~book() {

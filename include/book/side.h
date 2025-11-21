@@ -32,15 +32,15 @@ public:
 
 	// accessors
 	book* get_book() const { return b; };
-	OrderSide get_side() const { return s; };	
+	order_side get_side() const { return s; };	
 
 protected: 
 	void set_book(book* b_);
-	void set_side(OrderSide s_);
+	void set_side(order_side s_);
 	
 protected:
 	book*     b = nullptr;
-	OrderSide s = OrderSide::NONE;
+	order_side s = order_side::NONE;
 	std::unordered_map<decltype(order::price), level*> lm; // levels
 };
 

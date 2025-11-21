@@ -2,9 +2,9 @@
 
 #include <bits/stdc++.h>
 
+#include "dbn/dbn_container.h"
 #include "server/server_base.h"
-
-struct dbn_container {};
+#include "msg_queue/msg_queue.h"
 
 class server: public server_base {
 public:
@@ -25,18 +25,39 @@ public:
 	// fails if called while already running
 	bool set_thread_count(int thread_count_);
 
+
+	class client_entry {
+	public:
+		unique_ptr<Socket>  	sock;
+		::msg_queue<dbn_container>  q;  // FIXME(Ghazi) : to be configured
+	};
+
+	class observer {
+		friend class server;
+		server* s = nullptr;
+	public:
+		virtual ~observer() {
+			if (s) {
+				s->unsubscribe(this);
+			}
+			s = nullptr;
+		}
+		
+		server* get_server() const { return s; }
+		virtual void on_accept(shared_ptr<client_entry>) = 0;
+		virtual void on_disconnect(shared_ptr<client_entry>) = 0;
+	};
+	
+	// observer for connections
+	void subscribe(observer* o);
+	void unsubscribe(observer* o);
+
 protected:
 	void thread_proc(int thread_index);
 
 protected: 
-	struct client_entry {
-		unique_ptr<Socket>  	sock;
-		vector<dbn_container>	sub;			 // market data to be sent to the client upon subscription to an instrument
-		int 					sub_sent = 0;    // how many have been sent already, from the "sub"
-		int			            next_msg = -1;	 // next message index to be sent (within the circular buffer of this thread)
-	};
-	
-	struct sender_thread {
+	class sender_thread {
+	public:
 		std::mutex	 mx;
 		thread 		 sender;
 		atomic<bool> request_to_exit;
@@ -44,6 +65,10 @@ protected:
 		vector<shared_ptr<client_entry>> clients;		
 	};
 	
+	
 	int 								thread_count;
-	vector<shared_ptr<sender_thread>>	senders;
+	vector<shared_ptr<sender_thread>>	senders;	
+
+	std::mutex mx;
+	std::unordered_set<observer*>       observers;
 };
