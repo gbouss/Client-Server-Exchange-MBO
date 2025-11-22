@@ -143,7 +143,10 @@ void client::thread_proc() {
 				notify_disconnect();
 				return;
 			}
-
+			std::chrono::nanoseconds ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+				std::chrono::system_clock::now().time_since_epoch()
+			);
+			msg.ts_recv = ns.count();
 			incoming_msgs.push(move(msg));
 			got_size = false;
 			total_bytes_read = 0;

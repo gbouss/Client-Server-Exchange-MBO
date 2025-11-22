@@ -97,10 +97,12 @@ std::string side_to_json(const side& s, order_side side_type) {
 }
 
 // The main function to dump the entire Book to a JSON string
-std::string dump_book_to_json(const book& b) {
+std::string dump_book_to_json(const book& b, uint64_t ts_recv, uint64_t ts_processed) {
     // Acquire the book's lock before accessing internal state
     std::stringstream ss;
     ss << "{"
+       << "\"ts_recv\":" << ts_recv << ","
+       << "\"ts_processed\":" << ts_processed << ","
        << "\"book_id\":" << b.get_id() << ","
        << "\"ask_side\":" << side_to_json(b.get_ask_side(), order_side::ASK) << ","
        << "\"bid_side\":" << side_to_json(b.get_bid_side(), order_side::BID)
@@ -188,6 +190,10 @@ int main(int argc, char* argv[]) {
                 if (it != book_map.end()) {
                     book& b = it->second;
                     b.on_msg(msg);
+                    std::chrono::nanoseconds ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                        std::chrono::system_clock::now().time_since_epoch()
+                    );
+                    msg.hd.ts_event = ns.count();
                     backup.push_back(msg);
                 } else {
                     std::cerr << "Server : " << "Book not found for instrument_id: " << instrument_id << "\n";
@@ -285,10 +291,9 @@ int main(int argc, char* argv[]) {
         if (msg_i > 0) {
             logfile << ",\n";
         }
-
         b.set_id(msg_i);
         b.on_msg(backup[msg_i]);
-        logfile << dump_book_to_json(b) << "\n";
+        logfile << dump_book_to_json(b, backup[msg_i].ts_recv, backup[msg_i].hd.ts_event) << "\n";
     }
     logfile << "\n]";
     logfile.close();
