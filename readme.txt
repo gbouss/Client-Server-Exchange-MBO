@@ -6,6 +6,11 @@ The repo "https://github.com/KMakowsky/Socket.cpp" must be cloned at "external/S
 
 The translated MBO is in the subfolder ./data/
 
+A demo screenshot is in "./demo_resul/". 
+Streaming & full book processing speed is 660k to 750k message/s.
+Hopefully the book is correct.
+
+
 Instructions on running the demo:
 > make demo -j2
 > # it prints the time it took to stream & process in the book the 38k message 
