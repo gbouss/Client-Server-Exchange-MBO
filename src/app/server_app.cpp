@@ -3,6 +3,7 @@
 
 const int THREAD_COUNT = 4;
 
+
 int main(int argc, char* argv[]) {
     // TODO: Implement server logic
 
@@ -46,37 +47,36 @@ int main(int argc, char* argv[]) {
         // no time for proper reading/parsing
         std::ifstream infile(argv[3]);
         std::string line;
+        dbn_container msg;
+        char side, action;
         while (std::getline(infile, line)) {
             // parse line into dbn_container
             // very naive parsing for illustration
             // {"ts_recv":"1758742200001385399","hd":{"ts_event":"1758742200000860311","rtype":160,"publisher_id":1,"instrument_id":432669},"action":"A","side":"A","price":"64830000000","size":1,"channel_id":26,"order_id":"8058566314544","flags":128,"ts_in_delta":17528,"sequence":94225061}
-            dbn_container msg;
-            char side, action;
             if (sscanf(line.c_str(),
-                   "{\"ts_recv\":\"%lu\",\"hd\":{\"ts_event\":\"%lu\",\"rtype\":%hhu,\"publisher_id\":%u,\"instrument_id\":%u},\"action\":\"%c\",\"side\":\"%c\",\"price\":\"%ld\",\"size\":%u,\"channel_id\":%hhu,\"order_id\":\"%lu\",\"flags\":%hhu,\"ts_in_delta\":%u,\"sequence\":%lu}",
-                   &msg.ts_recv,
-                   &msg.hd.ts_event,
-                   (uint8_t*)&msg.hd.rtype,
-                   &msg.hd.publisher_id,
-                   &msg.hd.instrument_id,
-                   &action,
-                   &side,
-                   &msg.payload.order.price,
-                   &msg.payload.order.size,
-                   &msg.payload.order.channel_id,
-                   &msg.payload.order.sequence, // using order_id field to fill sequence for simplicity
-                   &msg.payload.order.flags,
-                   &msg.payload.order.ts_in_delta,
-                   &msg.payload.order.sequence) != 14) {
+                "{\"ts_recv\":\"%" PRIu64 "\",\"hd\":{\"ts_event\":\"%" PRIu64 "\",\"rtype\":%hhu,\"publisher_id\":%u,\"instrument_id\":%u},\"action\":\"%c\",\"side\":\"%c\",\"price\":\"%" PRId64 "\",\"size\":%u,\"channel_id\":%hhu,\"order_id\":\"%" PRIu64 "\",\"flags\":%hhu,\"ts_in_delta\":%u,\"sequence\":%" PRIu64 "}",
+                &msg.ts_recv,
+                &msg.hd.ts_event,
+                (uint8_t*)&msg.hd.rtype,
+                &msg.hd.publisher_id,
+                &msg.hd.instrument_id,
+                &action,
+                &side,
+                &msg.payload.order.price,
+                &msg.payload.order.size,
+                &msg.payload.order.channel_id,
+                &msg.payload.order.id,
+                &msg.payload.order.flags,
+                &msg.payload.order.ts_in_delta,
+                &msg.payload.order.sequence) != 14) {
                 cerr << "Server : "  << "Failed to parse line: " << line << "\n";
                 return -1;
             }
             msg.payload.order.action = static_cast<order_action>(action);
-            msg.payload.order.side = static_cast<order_side>(side);
+            msg.payload.order.side   = static_cast<order_side>(side);
             preloaded_messages.push_back(msg);
         }
     }
-
     cout << "Server : " << "Preloaded " << preloaded_messages.size() << " messages from " << argv[3] << "\n";
 
     thread_pool preloader(2);

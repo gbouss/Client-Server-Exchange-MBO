@@ -19,13 +19,10 @@ static std::vector<uint64_t> collect_order_ids(level* lvl) {
     std::vector<uint64_t> res;
     // get non-const reference to listable so we can detach elements
     listable& lst = const_cast<listable&>(lvl->get_order_list());
-    while (lst.tail() != nullptr) {
-        listable_element* t = lst.tail();
+    for (auto t = lst.begin(); t != lst.end(); t = t->get_next()) {
         order* o = static_cast<order*>(t);
         res.push_back(o->id);
-        lst.detach(t);
     }
-    std::reverse(res.begin(), res.end());
     return res;
 }
 

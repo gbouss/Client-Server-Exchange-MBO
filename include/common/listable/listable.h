@@ -75,11 +75,35 @@ public:
     listable& operator = (const listable&) = delete;
     listable& operator = (listable&&) = default;
     
-    listable_element* head() const {
+    listable_element* begin() {
         return h.next;
     }
 
-    listable_element* tail() const {
+    listable_element* end() {
+        return &t;
+    }
+
+    const listable_element* begin() const {
+        return h.next;
+    }
+
+    const listable_element* end() const {
+        return &t;
+    }
+
+    listable_element* head() {
+        return h.next;
+    }
+
+    const listable_element* head() const {
+        return h.next;
+    }
+
+    listable_element* tail() {
+        return t.prev;
+    }
+
+    const listable_element* tail() const {
         return t.prev;
     }
 

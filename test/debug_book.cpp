@@ -28,7 +28,7 @@ int main() {
         auto head = lvl->get_order_list().head();
         std::cout << "head ptr = " << head << std::endl;
         if (head) {
-            order* ord = reinterpret_cast<order*>(head);
+            auto ord = reinterpret_cast<const order*>(head);
             std::cout << "order id=" << ord->id << " price=" << ord->price << " size=" << ord->size << std::endl;
         }
     }

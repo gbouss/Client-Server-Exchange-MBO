@@ -30,17 +30,6 @@ std::string json_escape(const std::string& s) {
     return ss.str();
 }
 
-int list_size(const listable& lst) {
-    int count = 0;
-    const listable_element* curr = lst.head();
-    while (curr != nullptr) {
-        count++;
-        curr = curr->get_next();
-    }
-    // a caveat here, the real "tail" (not lst.tail) is a dummy element, not counted
-    return count - 1;
-}
-
 // Function to generate JSON for a single Order
 std::string order_to_json(const order* o) {
     std::stringstream ss;
@@ -61,14 +50,11 @@ std::string level_to_json(const level* lvl) {
        << "\"order_count\":" << lvl->get_order_list().size() << ","
        << "\"orders\":[";
     
-    const listable_element* curr = lvl->get_order_list().head();
     bool first_order = true;
-    while (curr != nullptr) {
+    for (auto curr = lvl->get_order_list().begin(); curr != lvl->get_order_list().end(); curr = curr->get_next()) {
         if (!first_order) ss << ",";
-        const order* o = static_cast<const order*>(curr);
-        ss << order_to_json(o);
+        ss << order_to_json(static_cast<const order*>(curr));
         first_order = false;
-        curr = curr->get_next();
     }
     
     ss << "]}";
@@ -295,7 +281,6 @@ int main(int argc, char* argv[]) {
     book b;
     ofstream logfile("/tmp/client_book_replay.json");
     logfile << "[\n";
-    
     for (int msg_i = 0; msg_i < backup.size(); msg_i++) {
         if (msg_i > 0) {
             logfile << ",\n";
@@ -305,8 +290,8 @@ int main(int argc, char* argv[]) {
         b.on_msg(backup[msg_i]);
         logfile << dump_book_to_json(b) << "\n";
     }
+    logfile << "\n]";
     logfile.close();
-    logfile << "]\n";
 
 
     cout << "Client : " << "All done.\n";

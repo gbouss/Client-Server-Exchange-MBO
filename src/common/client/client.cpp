@@ -137,9 +137,15 @@ void client::thread_proc() {
 			// for now we assume that we always read a full dbn_container
 			static int nms = 0;
 			auto msg_time = std::chrono::high_resolution_clock::now();
-			incoming_msgs.push(move(*(dbn_container*)buffer));
-			got_size = false;
+			dbn_container msg;
+			if (!msg.deserialize(buffer, total_bytes_read)) {
+				cout << "Client :: message deserialization failed\n";
+				notify_disconnect();
+				return;
+			}
 
+			incoming_msgs.push(move(msg));
+			got_size = false;
 			total_bytes_read = 0;
 		}
 	};

@@ -47,16 +47,19 @@ public:
 		public:
 			queue_item() = default;
 			queue_item(client_entry* 	client_, const dbn_container& msg) 
-				: client(client_), msg(msg), sent_size(false), sent_bytes(0) {}
+				: client(client_), sent_size(false), sent_bytes(0) {
+					msg.serialize(buffer, buffer_size);
+				}
 			queue_item(const queue_item&) = delete;
 			queue_item(queue_item&&) = default;
 			queue_item& operator = (const queue_item&) = delete;
 			queue_item& operator = (queue_item&&) = default;
 		private:
 			client_entry* 	client;
-			dbn_container	msg;
-			uint8_t sent_size  = 0;  // bool
-			uint8_t sent_bytes = 0;  
+			uint8_t sent_size   = 0;  // bool
+			int     sent_bytes  = 0;
+			int     buffer_size = 0;
+			char    buffer[sizeof(dbn_container)];  // the maximum size
 		};
 
 		msg_queue<queue_item> outgoing_msgs;

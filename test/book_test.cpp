@@ -41,7 +41,7 @@ TEST(BookBasic, AddAndCancel) {
     level* lvl = it->second;
     // listable stores elements; use tail() to access the last inserted element
     ASSERT_NE(lvl->get_order_list().tail(), nullptr);
-    order* ord = static_cast<order*>(lvl->get_order_list().tail());
+    auto ord = static_cast<const order*>(lvl->get_order_list().tail());
     EXPECT_EQ(ord->id, 1u);
     EXPECT_EQ(ord->price, (int64_t)1000);
     EXPECT_EQ(ord->size, (uint32_t)10);
@@ -65,7 +65,7 @@ TEST(BookBasic, TradePartialAndFull) {
     auto levels = bid.get_levels();
     ASSERT_EQ(levels.size(), 1u);
     level* lvl = levels.begin()->second;
-    order* ord = static_cast<order*>(lvl->get_order_list().tail());
+    auto ord = static_cast<const order*>(lvl->get_order_list().tail());
     EXPECT_EQ(ord->size, (uint32_t)6);
     // full trade remaining 6
     EXPECT_EQ(b.on_msg(make_order_msg(10, 2000, 6, order_side::BID, order_action::TRADE)), status::S_OK);
@@ -93,7 +93,7 @@ TEST(BookBasic, AmendChangePrice) {
     auto it_new = levels.find(4000);
     ASSERT_NE(it_new, levels.end());
     level* new_lvl = it_new->second;
-    order* ord = static_cast<order*>(new_lvl->get_order_list().tail());
+    auto ord = static_cast<const order*>(new_lvl->get_order_list().tail());
     EXPECT_EQ(ord->price, (int64_t)4000);
 }
 
