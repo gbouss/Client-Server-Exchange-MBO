@@ -1,5 +1,39 @@
 
-Note: this was written with the text editor "genay" under Ubuntu, with very limited autocompletion and context aware help.
+** Note: this was written with the text editor "genay" under Ubuntu, with very limited autocompletion and context aware help.
+** (at first at least)
+
+The repo "https://github.com/KMakowsky/Socket.cpp" must be cloned at "external/Socket.cpp/"
+
+The translated MBO is in the subfolder ./data/
+
+Instructions on running the demo:
+> make demo -j2
+> # it prints the time it took to stream & process in the book the 38k message 
+> # it writes a json containing the dump of the book after each processed message
+> #    in /tmp/client_book_replay.json
+
+
+Instructions on running tests:
+> make run_tests
+
+Instructions on installing GTest:
+> sudo apt-get install libgtest-dev
+> sudo apt-get install cmake
+> sudo mkdir -p 
+> cd /usr/src/gtest
+> cd /usr/src/gtest
+> sudo cmake CMakeLists.txt
+> sudo make
+> sudo cp *.a /usr/lib
+> sudo mkdir /usr/local/lib/gtest
+> sudo ln -s /usr/lib/libgtest.a /usr/local/lib/gtest/libgtest.a
+> sudo ln -s /usr/lib/libgtest_main.a /usr/local/lib/gtest/libgtest_main.a
+
+
+
+
+
+Efforts:
 
 
 ****
@@ -70,7 +104,15 @@ For my pupose, it is used as an tool.
 ****
 1.5 hours: testing client & server apps
 
+****
+4 hours: - debugging
+         - directing copilot to create unit tests
 
+****
+2 hours: debugging, printing json
+
+****
+2 hour: writing instructions, make targets
 
 
 

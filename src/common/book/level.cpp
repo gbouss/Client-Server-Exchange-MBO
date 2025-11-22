@@ -17,11 +17,11 @@ status level::add(const order_bare& o) {
 	}
 
 	order* op = b->get_order();
-	*op = o;
+	*op = o;	
 	
 	om[o.id] = op;
 	ol.insert_last(op);
-		
+
 	return S_OK;
 }
 

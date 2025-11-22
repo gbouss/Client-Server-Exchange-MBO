@@ -14,9 +14,22 @@ app_obj     := $(app_src:%.cpp=%.o)
 
 all: client server test
 
-.PHONY: all client server test run_tests
+.PHONY: all client server test run_tests demo
 
 
+demo: run_server run_client
+
+run_client: client
+	@sleep 2
+	@killall client_app || true
+	@echo "Starting client application..."
+	@./bin/client_app localhost 11000
+
+run_server: server
+	@killall server_app || true
+	@unzip -o ./data/o.json.zip -d /tmp/
+	@echo "Starting server application..."
+	@./bin/server_app localhost 11000 /tmp/o.json
 
 client: $(common_obj) $(Socket_obj) src/app/client_app.cpp | bin
 	$(CC) $(CFLAGS) -O3 $(common_obj) $(Socket_obj) src/app/client_app.cpp -o bin/client_app

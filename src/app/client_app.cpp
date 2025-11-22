@@ -6,15 +6,140 @@
 
 const int THREAD_COUNT = 4;
 
+// Assume all your class definitions (book, side, level, order, order_bare, order_side enum)
+// are available in scope.
+
+// Helper function to escape strings for JSON (not strictly needed here as we have no strings in data)
+std::string json_escape(const std::string& s) {
+    std::stringstream ss;
+    for (char c : s) {
+        if (c == '"' || c == '\\' || c == '/' || c == '\b' || c == '\f' || c == '\n' || c == '\r' || c == '\t') {
+            ss << '\\';
+            if (c == '"') ss << '"';
+            else if (c == '\\') ss << '\\';
+            else if (c == '/') ss << '/';
+            else if (c == '\b') ss << 'b';
+            else if (c == '\f') ss << 'f';
+            else if (c == '\n') ss << 'n';
+            else if (c == '\r') ss << 'r';
+            else if (c == '\t') ss << 't';
+        } else {
+            ss << c;
+        }
+    }
+    return ss.str();
+}
+
+int list_size(const listable& lst) {
+    int count = 0;
+    const listable_element* curr = lst.head();
+    while (curr != nullptr) {
+        count++;
+        curr = curr->get_next();
+    }
+    // a caveat here, the real "tail" (not lst.tail) is a dummy element, not counted
+    return count - 1;
+}
+
+// Function to generate JSON for a single Order
+std::string order_to_json(const order* o) {
+    std::stringstream ss;
+    ss << "{"
+       << "\"id\":" << o->id << ","
+       << "\"price\":" << o->price << ","
+       << "\"size\":" << o->size //<< ","
+       //<< "\"side\":\"" << (o->side == order_side::BID ? "BID" : "ASK") << "\""
+       << "}";
+    return ss.str();
+}
+
+// Function to generate JSON for a single Level
+std::string level_to_json(const level* lvl) {
+    std::stringstream ss;
+    ss << "{"
+       << "\"price\":" << lvl->get_price() << ","
+       << "\"order_count\":" << lvl->get_order_list().size() << ","
+       << "\"orders\":[";
+    
+    const listable_element* curr = lvl->get_order_list().head();
+    bool first_order = true;
+    while (curr != nullptr) {
+        if (!first_order) ss << ",";
+        const order* o = static_cast<const order*>(curr);
+        ss << order_to_json(o);
+        first_order = false;
+        curr = curr->get_next();
+    }
+    
+    ss << "]}";
+    return ss.str();
+}
+
+// Function to generate JSON for a single Side (Ask or Bid)
+std::string side_to_json(const side& s, order_side side_type) {
+    std::stringstream ss;
+    ss << "{"
+       << "\"level_count\":" << s.get_levels().size() << ","
+       << "\"levels\":[";
+
+    // Need to sort levels for a meaningful, consistent book view
+    std::vector<level*> sorted_levels;
+    for (const auto& pair : s.get_levels()) {
+        sorted_levels.push_back(pair.second);
+    }
+    
+    // Sort Bids descending, Asks ascending
+    if (side_type == order_side::BID) {
+        std::sort(sorted_levels.begin(), sorted_levels.end(), [](const level* a, const level* b) {
+            return a->get_price() > b->get_price();
+        });
+    } else {
+        std::sort(sorted_levels.begin(), sorted_levels.end(), [](const level* a, const level* b) {
+            return a->get_price() < b->get_price();
+        });
+    }
+
+    bool first_level = true;
+    for (const level* lvl : sorted_levels) {
+        if (!first_level) ss << ",";
+        ss << level_to_json(lvl);
+        first_level = false;
+    }
+
+    ss << "]}";
+    return ss.str();
+}
+
+// The main function to dump the entire Book to a JSON string
+std::string dump_book_to_json(const book& b) {
+    // Acquire the book's lock before accessing internal state
+    std::stringstream ss;
+    ss << "{"
+       << "\"book_id\":" << b.get_id() << ","
+       << "\"ask_side\":" << side_to_json(b.get_ask_side(), order_side::ASK) << ","
+       << "\"bid_side\":" << side_to_json(b.get_bid_side(), order_side::BID)
+       << "}";
+    
+    // Note: This produces a single-line, compact JSON string.
+    // Pretty printing (indentation, newlines) requires much more complex manual string building.
+    return ss.str();
+}
+
+
 int main(int argc, char* argv[]) {
     // create client
     if (argc < 3) {
-        std::cerr << "Usage: " << argv[0] << " <server_address> <port>\n";
+        std::cerr << "Server : " << "Usage: " << argv[0] << " <server_address> <port>\n";
         return -1;
     }
 
     std::string server_address = argv[1];
     uint16_t port = static_cast<uint16_t>(std::stoi(argv[2]));
+
+
+    vector<dbn_container> backup;
+    backup.reserve(40000);
+
 
     client c;
 
@@ -43,13 +168,13 @@ int main(int argc, char* argv[]) {
                 continue;
             }
             c.incoming_msgs.pop(msg);
-            // cout << "Distributor received message for instrument_id: " << msg.hd.instrument_id << "\n";
+            // cout << "Client : " << "Distributor received message for instrument_id: " << msg.hd.instrument_id << "\n";
             uint32_t instrument_id = msg.hd.instrument_id;
             int thread_index;
             {
                 auto it = instrument_id_to_thread.find(instrument_id);
                 if (it == instrument_id_to_thread.end()) {
-                    std::cerr << "Unknown instrument_id: " << instrument_id << "\n";
+                    std::cerr << "Server : " << "Unknown instrument_id: " << instrument_id << "\n";
                 } else {
                     thread_index = it->second;
                 }
@@ -77,8 +202,9 @@ int main(int argc, char* argv[]) {
                 if (it != book_map.end()) {
                     book& b = it->second;
                     b.on_msg(msg);
+                    backup.push_back(msg);
                 } else {
-                    std::cerr << "Book not found for instrument_id: " << instrument_id << "\n";
+                    std::cerr << "Server : " << "Book not found for instrument_id: " << instrument_id << "\n";
                 }
             }
         });
@@ -92,29 +218,29 @@ int main(int argc, char* argv[]) {
             if (on_connect_callback) {
                 on_connect_callback();
             };
-            std::cout << "Connected to server.\n";
+            cout << "Client : " << "Connected to server.\n";
         }
         void on_disconnect() override {
             if (on_disconnect_callback) {
                 on_disconnect_callback();
             }
-            std::cout << "Disconnected from server.\n";
+            cout << "Client : " << "Disconnected from server.\n";
         }
     };
     
     client_observer obs;
     obs.on_connect_callback = [&](){
         connect_time = std::chrono::high_resolution_clock::now();
-        std::cout << "Observer: Connected! ";
+        cout << "Client : " << "Observer: Connected! ";
         std::chrono::nanoseconds ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
             std::chrono::system_clock::now().time_since_epoch()
         );
-        std::cout << ns.count() << " ns\n";
+        cout << "Client : " << ns.count() << " ns\n";
     };
     obs.on_disconnect_callback = [&](){
         request_to_exit = true;
         disconnect_time = std::chrono::high_resolution_clock::now();
-        std::cout << "Observer: Disconnected!\n";
+        cout << "Client : " << "Observer: Disconnected!\n";
     };
     c.subscribe(&obs);
 
@@ -122,7 +248,7 @@ int main(int argc, char* argv[]) {
 
     // connect to server
     if (!c.connect(server_address, port)) {
-        std::cerr << "Failed to connect to server at " << server_address << ":" << port << "\n";
+        std::cerr << "Server : " << "Failed to connect to server at " << server_address << ":" << port << "\n";
         return -1;
     }
 
@@ -130,22 +256,61 @@ int main(int argc, char* argv[]) {
     std::this_thread::sleep_for(std::chrono::milliseconds(1000));
 
     // disconnect from server
-    cout << "Disconnecting from server...\n";
+    cout << "Client : " << "Disconnecting from server...\n";
     c.disconnect();
     c.unsubscribe(&obs);
     request_to_exit = true;
     
-    cout << "Shutting down processing threads...\n";
+    cout << "Client : " << "Shutting down processing threads...\n";
     distributor.shutdown();
     middle.shutdown();
     
     // print connection duration
     auto duration = std::chrono::duration_cast<std::chrono::microseconds>(disconnect_time - connect_time).count();
-    std::cout << "Connection duration: " << duration << " microseconds\n";
+    cout << "Client : " << "Connection duration: " << duration << " microseconds\n";
     duration = std::chrono::duration_cast<std::chrono::microseconds>(last_dist_time - connect_time).count();
-    std::cout << "Connection ==> Last distributed : duration: " << duration << " microseconds\n";
 
-    cout << "Client application exiting.\n";
+    cout << "*************************************************************\n";
+    cout << "*************************************************************\n";
+    cout << "\n";
+    cout << "Client : " << "Connection ==> Last processed message : duration: " << duration << " microseconds\n";
+    cout << "\n";
+    cout << "*************************************************************\n";
+    cout << "*************************************************************\n";
+    cout << "Client : " << "Processed " << backup.size() << " messages in total.\n";
+
+    cout << "Client : " << "Replaying the book, for correctness check\n";
+
+
+
+    
+    cout << "*************************************************************\n";
+    cout << "*************************************************************\n";
+    cout << "\n";
+    cout << "Client : " << "Writing compact JSON Output to /tmp/client_book_replay.json" << std::endl;
+    cout << "\n";
+    cout << "*************************************************************\n";
+    cout << "*************************************************************\n";
+
+    book b;
+    ofstream logfile("/tmp/client_book_replay.json");
+    logfile << "[\n";
+    
+    for (int msg_i = 0; msg_i < backup.size(); msg_i++) {
+        if (msg_i > 0) {
+            logfile << ",\n";
+        }
+
+        b.set_id(msg_i);
+        b.on_msg(backup[msg_i]);
+        logfile << dump_book_to_json(b) << "\n";
+    }
+    logfile.close();
+    logfile << "]\n";
+
+
+    cout << "Client : " << "All done.\n";
+    cout << "Client : " << "Client application exiting.\n";
 
     return 0;
 }

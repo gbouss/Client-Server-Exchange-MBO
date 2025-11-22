@@ -8,6 +8,14 @@ class listable_element {
 public: 
     listable_element() = default;
     virtual ~listable_element() {}
+
+    listable_element* get_next() const {
+        return next;
+    }
+
+    listable_element* get_prev() const {
+        return prev;
+    }
     
 private:
     friend class listable;
@@ -47,7 +55,7 @@ private:
         }
         prev = next = nullptr;
     }
-    
+
 private:
 	listable_element* prev = nullptr;
 	listable_element* next = nullptr;
@@ -57,7 +65,10 @@ private:
 // this class is not thread safe
 class listable {
 public:
-    listable() = default;
+    listable() {
+        h.next = &t;
+        t.prev = &h;
+    }
     listable(const listable&) = delete;
     listable(listable&&) = default;
 
@@ -91,6 +102,18 @@ public:
     void detach(listable_element* e) {
         e->detach();
     }        
+
+    // NOTE
+    size_t size() const {
+        size_t count = 0;
+        const listable_element* curr = h.next;
+        while (curr != nullptr && curr != &t) {
+            count++;
+            curr = curr->next;
+        }
+        return count;
+    }
+    
     
 private:    
     listable_element h;

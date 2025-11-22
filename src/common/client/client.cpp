@@ -103,19 +103,30 @@ void client::thread_proc() {
 				total_bytes_read = 0;  // in buffer
 				int n = (int)recv(client_sock->sock, &size, 1, 0);
 				if (n < 0) {
+					if (errno == EWOULDBLOCK || errno == EAGAIN) {
+						continue;
+					}
 					notify_disconnect();
 					return;
-				} else if (n < 1) {
-					continue;
+				} else if (n == 0) {
+					notify_disconnect();
+					return;
 				}
 			}
 			got_size = true;	
 
 			int k = (int)recv(client_sock->sock, buffer + total_bytes_read, size - total_bytes_read, 0);
 			if (k < 0) {  // on_disconnect
+				if (errno == EWOULDBLOCK || errno == EAGAIN) {
+					continue;
+				}
 				notify_disconnect();
 				return;
 			} else {
+				if (k == 0) {
+					notify_disconnect();
+					return;
+				}
 				total_bytes_read += k;
 				if (total_bytes_read < size) {
 					continue;

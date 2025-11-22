@@ -123,6 +123,32 @@ void server::thread_proc(int ti /*thread_index*/) {
 
 	while (!senders[ti]->request_to_exit) {
 		if (senders[ti]->outgoing_msgs.empty()) {
+
+			vector<client_entry*> to_remove;
+			{
+				std::unique_lock<std::mutex> lock(senders[ti]->mx);
+				for (auto& client : senders[ti]->clients) {
+					// test if socket is still connected
+					char buf;
+					int status = (int)recv(client.second->sock->sock, &buf, 1, MSG_PEEK | MSG_DONTWAIT);
+					if (status < 0) {
+						if (errno == EWOULDBLOCK || errno == EAGAIN) {
+							// socket is still connected
+							continue;
+						}
+						to_remove.push_back(client.first);
+					} else if (status == 0) {
+						to_remove.push_back(client.first);
+					} else {
+						// socket is still connected
+					}
+				}
+			}
+
+			for (auto& client : to_remove) {
+				notify_disconnect(client);
+			}
+			
 			senders[ti]->outgoing_msgs.pop_wait(true);
 			continue;
 		}
@@ -139,10 +165,15 @@ void server::thread_proc(int ti /*thread_index*/) {
 				if (!item.sent_size) {
 					int status = (int)send(item.client->sock->sock, &l, 1, 0);
 					if (status < 0) {
+						if (errno == EWOULDBLOCK || errno == EAGAIN) {
+							continue;
+						}
 						notify_disconnect(item.client);
 						senders[ti]->outgoing_msgs.pop();
 						continue;
 					} else if (status == 0) {
+						notify_disconnect(item.client);
+						senders[ti]->outgoing_msgs.pop();
 						continue;
 					} else {
 						item.sent_size = true;
@@ -151,10 +182,15 @@ void server::thread_proc(int ti /*thread_index*/) {
 
 				int status = (int)send(item.client->sock->sock, &item.msg, l - item.sent_bytes, 0);
 				if (status < 0) {
+					if (errno == EWOULDBLOCK || errno == EAGAIN) {
+						continue;
+					}
 					notify_disconnect(item.client);
 					senders[ti]->outgoing_msgs.pop();
 					continue;
 				} else if (status == 0) {
+					notify_disconnect(item.client);
+					senders[ti]->outgoing_msgs.pop();
 					continue;
 				} else {
 					item.sent_bytes += status;

@@ -7,7 +7,7 @@ int main(int argc, char* argv[]) {
     // TODO: Implement server logic
 
     if (argc < 4) {
-        std::cout << "Usage: " << argv[0] << " <server_address> <port> <json-stream>\n";
+        cout << "Server : " << "Usage: " << argv[0] << " <server_address> <port> <json-stream>\n";
         return -1;
     }
 
@@ -28,13 +28,13 @@ int main(int argc, char* argv[]) {
             if (on_accept_callback) {
                 on_accept_callback(client, sender);
             };
-            std::cout << "New client connected.\n";
+            cout << "Server : " << "New client connected.\n";
         }
         void on_disconnect(server::client_entry* client) override {
             if (on_disconnect_callback) {
                 on_disconnect_callback(client);
             }
-            std::cout << "Client disconnected.\n";
+            cout << "Server : " << "Client disconnected.\n";
         }
     };
 
@@ -68,7 +68,7 @@ int main(int argc, char* argv[]) {
                    &msg.payload.order.flags,
                    &msg.payload.order.ts_in_delta,
                    &msg.payload.order.sequence) != 14) {
-                std::cerr << "Failed to parse line: " << line << "\n";
+                cerr << "Server : "  << "Failed to parse line: " << line << "\n";
                 return -1;
             }
             msg.payload.order.action = static_cast<order_action>(action);
@@ -77,7 +77,7 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    cout << "Preloaded " << preloaded_messages.size() << " messages from " << argv[3] << "\n";
+    cout << "Server : " << "Preloaded " << preloaded_messages.size() << " messages from " << argv[3] << "\n";
 
     thread_pool preloader(2);
 
@@ -87,7 +87,7 @@ int main(int argc, char* argv[]) {
         std::chrono::nanoseconds ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
             std::chrono::system_clock::now().time_since_epoch()
         );
-        std::cout << "Observer: Client accepted at " << ns.count() << " ns\n";
+        cout << "Server : " << "Observer: Client accepted at " << ns.count() << " ns\n";
         // start preloading messages to client queue
         preloader.enqueue([client, sender, &preloaded_messages]() {
             int i = 0;
@@ -96,26 +96,31 @@ int main(int argc, char* argv[]) {
             }
         });
     };
+
+    atomic<bool> request_to_exit(false);
     obs.on_disconnect_callback = [&](server::client_entry* client){
-        std::cout << "Observer: Client disconnected!\n";
+        cout << "Server : " << "Observer: Client disconnected! Server about to shut down\n";
+        request_to_exit = true;
     };
     srv.subscribe(&obs);
 
 
 
 
-
-
-
-
     if (!srv.start(server_address, port)) {
-        std::cerr << "Failed to start server at " << server_address << ":" << port << "\n";
+        cerr << "Server : "  << "Failed to start server at " << server_address << ":" << port << "\n";
         return -1;
     }
 
-    while (srv.running()) {
+    while (srv.running() && !request_to_exit) {
         std::this_thread::sleep_for(std::chrono::seconds(1));
     }
+
+    srv.unsubscribe(&obs);
+    srv.stop();
+    preloader.shutdown();
+
+    cout << "Server : " << "Server shut down gracefully.\n";
 
     return 0;
 }
