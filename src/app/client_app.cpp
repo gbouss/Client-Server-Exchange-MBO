@@ -4,7 +4,7 @@
 #include "common/book/book.h"
 #include "common/thread_pool/thread_pool.h"
 
-const int THREAD_COUNT = 4;
+const int THREAD_COUNT = 8;
 
 // Assume all your class definitions (book, side, level, order, order_bare, order_side enum)
 // are available in scope.
@@ -117,19 +117,28 @@ std::string dump_book_to_json(const book& b, uint64_t ts_recv, uint64_t ts_proce
 int main(int argc, char* argv[]) {
     // create client
     if (argc < 3) {
-        std::cerr << "Server : " << "Usage: " << argv[0] << " <server_address> <port>\n";
+        std::cerr << "Client : " << "Usage: " << argv[0] << " <server_address> <port>\n";
         return -1;
     }
 
     std::string server_address = argv[1];
     uint16_t port = static_cast<uint16_t>(std::stoi(argv[2]));
 
+    bool do_replay_the_market = true;
+    if (argc >= 4 && string("no-replay") == argv[3]) {
+        do_replay_the_market = false;
+    }
 
-    vector<dbn_container> backup;
-    backup.reserve(40000);
+    std::cout << "Client : sleeping for 2 seconds, before start\n";
+    std::this_thread::sleep_for(std::chrono::milliseconds(2000));
+    
+
 
 
     client c;
+
+
+
 
     // simulate processing incoming messages
     // this is the core of the client application
@@ -137,6 +146,11 @@ int main(int argc, char* argv[]) {
     unordered_map<uint32_t, int> instrument_id_to_thread;
     instrument_id_to_thread[432669] = 0;
     books[0][432669].set_id(432669);
+    for (int instrument_id = 0; instrument_id < 1000; instrument_id++) {
+        int thread_id = instrument_id % THREAD_COUNT;
+        instrument_id_to_thread[instrument_id] = thread_id;
+        books[thread_id][instrument_id].set_id(instrument_id);
+    }
     vector<::msg_queue<dbn_container>> processing_queues(THREAD_COUNT);
 
     std::atomic<bool> request_to_exit(false);
@@ -147,6 +161,7 @@ int main(int argc, char* argv[]) {
     std::chrono::time_point<std::chrono::high_resolution_clock> connect_time;
     std::chrono::time_point<std::chrono::high_resolution_clock> last_dist_time;
     std::chrono::time_point<std::chrono::high_resolution_clock> disconnect_time;
+
 
     distributor.enqueue([&]{
         while (!request_to_exit) {
@@ -174,10 +189,15 @@ int main(int argc, char* argv[]) {
         }
     });
 
-    for (int i = 0; i < THREAD_COUNT; i++) {
-        middle.enqueue([&, i]() {
-            auto& book_map = books[i];
-            auto& queue = processing_queues[i];
+    vector<vector<dbn_container>> backup_vec(THREAD_COUNT);
+
+    for (int thread_id = 0; thread_id < THREAD_COUNT; thread_id++) {
+        middle.enqueue([&, thread_id]() {
+            auto& book_map = books[thread_id];
+            auto& queue = processing_queues[thread_id];
+            auto& backup = backup_vec[thread_id];
+            backup.reserve(40000);
+
             while (!request_to_exit) {
                 dbn_container msg;
                 if (queue.empty()) {
@@ -194,6 +214,9 @@ int main(int argc, char* argv[]) {
                         std::chrono::system_clock::now().time_since_epoch()
                     );
                     msg.hd.ts_event = ns.count();
+                    if (backup.size() >= backup.capacity() - 100) {
+                        backup.reserve(backup.capacity() + 40000);
+                    }
                     backup.push_back(msg);
                 } else {
                     std::cerr << "Server : " << "Book not found for instrument_id: " << instrument_id << "\n";
@@ -245,7 +268,18 @@ int main(int argc, char* argv[]) {
     }
 
     // wait for the client to receive all messages
-    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    /*
+    while (true) {
+        auto now = std::chrono::high_resolution_clock::now();
+        auto duration = std::chrono::duration_cast<std::chrono::microseconds>(now - last_dist_time).count();
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        if (duration > 250000) {
+            break;
+        }
+    }
+    */
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(15000));
 
     // disconnect from server
     cout << "Client : " << "Disconnecting from server...\n";
@@ -269,35 +303,52 @@ int main(int argc, char* argv[]) {
     cout << "\n";
     cout << "*************************************************************\n";
     cout << "*************************************************************\n";
-    cout << "Client : " << "Processed " << backup.size() << " messages in total.\n";
+    int processed = 0;
+    for (auto& b : backup_vec) {
+        processed += b.size();
+    }
+    cout << "Client : " << "Processed " << processed << " messages in total.\n";
 
     cout << "Client : " << "Replaying the book, for correctness check\n";
 
 
 
     
-    cout << "*************************************************************\n";
-    cout << "*************************************************************\n";
-    cout << "\n";
-    cout << "Client : " << "Writing compact JSON Output to /tmp/client_book_replay.json" << std::endl;
-    cout << "\n";
-    cout << "*************************************************************\n";
-    cout << "*************************************************************\n";
+    if (do_replay_the_market) {
+        cout << "*************************************************************\n";
+        cout << "*************************************************************\n";
+        cout << "\n";
+        cout << "Client : " << "Writing compact JSON Output to /tmp/client_book_replay.json" << std::endl;
+        cout << "\n";
+        cout << "*************************************************************\n";
+        cout << "*************************************************************\n";
 
-    book b;
-    ofstream logfile("/tmp/client_book_replay.json");
-    logfile << "[\n";
-    for (int msg_i = 0; msg_i < backup.size(); msg_i++) {
-        if (msg_i > 0) {
-            logfile << ",\n";
+        book b;
+        ofstream logfile("/tmp/client_book_replay.json");
+        logfile << "[\n";
+        auto& backup = backup_vec[0];
+        for (int msg_i = 0; msg_i < backup.size(); msg_i++) {
+            if (msg_i > 0) {
+                logfile << ",\n";
+            }
+            b.set_id(msg_i);
+            b.on_msg(backup[msg_i]);
+            logfile << dump_book_to_json(b, backup[msg_i].ts_recv, backup[msg_i].hd.ts_event) << "\n";
         }
-        b.set_id(msg_i);
-        b.on_msg(backup[msg_i]);
-        logfile << dump_book_to_json(b, backup[msg_i].ts_recv, backup[msg_i].hd.ts_event) << "\n";
+        logfile << "\n]";
+        logfile.close();
     }
-    logfile << "\n]";
-    logfile.close();
 
+
+    double latency = 0.0;
+    long N = 0;
+    for (auto& backup : backup_vec) {
+        for (int msg_i = 0; msg_i < backup.size(); msg_i++) {
+            latency += (backup[msg_i].hd.ts_event - backup[msg_i].ts_recv) / 1000.0;
+            N ++;
+        }
+    }
+    printf("Average client-side latency %1.6lf us\n", latency / N);
 
     cout << "Client : " << "All done.\n";
     cout << "Client : " << "Client application exiting.\n";

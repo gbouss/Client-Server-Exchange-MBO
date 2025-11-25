@@ -8,9 +8,15 @@ int main(int argc, char* argv[]) {
     // TODO: Implement server logic
 
     if (argc < 4) {
-        cout << "Server : " << "Usage: " << argv[0] << " <server_address> <port> <json-stream>\n";
+        cout << "Server : " << "Usage: " << argv[0] << " <server_address> <port> <json-stream> [<instruments-count>]\n";
         return -1;
     }
+
+    int INSTRUMENTS_COUNT = 1;
+    if (argc >= 5) {
+        INSTRUMENTS_COUNT = atoi(argv[4]);
+    }
+
 
     std::string server_address = argv[1];
     uint16_t port = static_cast<uint16_t>(std::stoi(argv[2]));;
@@ -40,8 +46,8 @@ int main(int argc, char* argv[]) {
     };
 
 
-    vector<dbn_container> preloaded_messages;
-    preloaded_messages.reserve(40000);  
+    vector<dbn_container> preloaded_messages_seed;
+    preloaded_messages_seed.reserve(40000);  
     {
         // FIXME(Ghazi): Load JSON stream 
         // no time for proper reading/parsing
@@ -74,10 +80,43 @@ int main(int argc, char* argv[]) {
             }
             msg.payload.order.action = static_cast<order_action>(action);
             msg.payload.order.side   = static_cast<order_side>(side);
-            preloaded_messages.push_back(msg);
+            preloaded_messages_seed.push_back(msg);
         }
     }
-    cout << "Server : " << "Preloaded " << preloaded_messages.size() << " messages from " << argv[3] << "\n";
+    cout << "Server : " << "Preloaded " << preloaded_messages_seed.size() << " messages from " << argv[3] << "\n";
+
+    // let us contruct a market with N instruments
+
+    vector<dbn_container> preloaded_messages;
+    preloaded_messages.reserve(INSTRUMENTS_COUNT * preloaded_messages_seed.size() + 10);
+    vector<int> next_msg(INSTRUMENTS_COUNT);
+    fill(next_msg.begin(), next_msg.end(), 0);
+
+    if (INSTRUMENTS_COUNT <= 1) {
+        preloaded_messages = preloaded_messages_seed;
+    } else {
+        cout << "Server : " << "Constructing a realistic market with " << INSTRUMENTS_COUNT << " instruments, " 
+            << INSTRUMENTS_COUNT*preloaded_messages_seed.size() << " messages.\n";
+        while (true) {
+            bool more = false;
+            for (int instrument_id = 0; instrument_id < INSTRUMENTS_COUNT; instrument_id++) {
+                if (next_msg[instrument_id] < preloaded_messages_seed.size()) {
+                    more = true;
+                    int now = std::min((int)preloaded_messages_seed.size() - - next_msg[instrument_id], + 1 + (rand() % 15));
+                    for (int i = 0; i < now; i++) {
+                        auto msg = preloaded_messages_seed[next_msg[instrument_id]++];
+                        msg.payload.order.id = instrument_id;
+                        preloaded_messages.push_back(msg);
+                    }
+                }
+            }
+            if (!more) {
+                break;
+            }
+        }
+        cout << "Server: Done.";
+    }
+    
 
     thread_pool preloader(2);
 
