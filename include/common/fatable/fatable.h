@@ -32,17 +32,18 @@ public:
 
     T* get_element() {
         if (free_list < 0) {
-            int os = fat.size();
-            fat.resize( ((fat.size() / reserving_granularity) + 2) * reserving_granularity );
-            for (int i = os; i < fat.size(); i++) {
-                fat[i].fatable_index = i;
-                fat[i].fatable_index_next = free_list;
-                free_list = i;
+            int os = fats.size() * reserving_granularity;  // old size
+            fats.resize(fats.size() + 1);
+            fats.back().resize(reserving_granularity);
+            for (int i = 0; i < fats.back().size(); i++) {
+                fats.back()[i].fatable_index = os + i;
+                fats.back()[i].fatable_index_next = free_list;
+                free_list = os + i;
             }
         }
         
-        T* result = &fat[free_list];
-        free_list = fat[free_list].fatable_index_next;
+        T* result = &fats[free_list / reserving_granularity][free_list % reserving_granularity];
+        free_list =  fats[free_list / reserving_granularity][free_list % reserving_granularity].fatable_index_next;
         
         result->fatable_index_next = -1;
         return result;
@@ -53,12 +54,17 @@ public:
         free_list = e->fatable_index;
     }
     
+    // MUST ONLY BE CALLED in INIT PHASE
     void set_reserving_granularity(int reserving_granularity_) {
+        if (fats.size() > 0) {
+            throw "ERROR: fatable::set_reserving_granularity() can only be called before getting elements";
+        }
 		reserving_granularity = std::max(1000, reserving_granularity_);
+        fats.clear();
 	}
     
 private:
     int free_list = -1;
-    std::vector<T> fat;
+    std::vector<std::vector<T>> fats;
     int reserving_granularity = 1000;
 };
