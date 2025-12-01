@@ -3,8 +3,8 @@
 #include <gtest/gtest.h>
 
 book::book() {
-	ofat.set_reserving_granularity(5000);
-	lfat.set_reserving_granularity(5000);
+	ofat.set_reserving_granularity(16 * 1024);
+	lfat.set_reserving_granularity(1024);
 	ask.set_book(this);
 	ask.set_side(order_side::ASK);
 	bid.set_book(this);

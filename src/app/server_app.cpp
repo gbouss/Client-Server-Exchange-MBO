@@ -102,7 +102,7 @@ int main(int argc, char* argv[]) {
             for (int instrument_id = 0; instrument_id < INSTRUMENTS_COUNT; instrument_id++) {
                 if (next_msg[instrument_id] < preloaded_messages_seed.size()) {
                     more = true;
-                    int now = std::min((int)preloaded_messages_seed.size() - - next_msg[instrument_id], + 1 + (rand() % 15));
+                    int now = std::min((int)preloaded_messages_seed.size() - next_msg[instrument_id], + 1 + (rand() % 15));
                     for (int i = 0; i < now; i++) {
                         auto msg = preloaded_messages_seed[next_msg[instrument_id]++];
                         msg.payload.order.id = instrument_id;
@@ -134,6 +134,7 @@ int main(int argc, char* argv[]) {
                 sender->outgoing_msgs.push(server::sender_entry::queue_item{client, msg});
             }
         });
+        cout << "Server : " << "Observer: sent " << preloaded_messages.size() << " messages\n";
     };
 
     atomic<bool> request_to_exit(false);

@@ -20,6 +20,7 @@ status side::add(const order_bare& o) {
 	} else {
 		l = it->second;
 	}
+	std::flush(std::cout);
 	
 	auto s = l->add(o);
 	if (s != S_OK) {
@@ -52,32 +53,7 @@ status side::amend(const order_bare& o) {
 			return st;
 		}
 		
-		// add to new price level
-		level* new_level;
-		auto it2 = lm.find(o.price);
-		auto is_new_level = false;
-		if (it2 == lm.end()) {
-			new_level = b->get_level();	
-			new_level->set_price(o.price);				
-			lm[o.price] = new_level;
-			is_new_level = true;
-		} else {
-			new_level = it2->second;
-		}
-		
-		std::cout << std::flush;
-
-		st = new_level->add(o);
-		if (st != S_OK) {
-			if (is_new_level) {
-				return_level(new_level);
-			}
-			return st;
-		} else {
-			lo[o.id] = new_level;
-		}
-		
-		return S_OK;
+		return add(o);
 	}
 
 	return it->second->amend(o);

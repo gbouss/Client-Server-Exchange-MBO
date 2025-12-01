@@ -139,5 +139,5 @@ protected:
 	uint16_t 		        spin_loop;
 	std::vector<T>		    data;
 	std::atomic<uint64_t>   begin;
-	std::atomic<uint64_t>    end;
+	std::atomic<uint64_t>   end;
 };
